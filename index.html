@@ -415,7 +415,8 @@ function oid(ty){const k=OID++,pre=(CO?CO.run:0)+'|';return{id:pre+({find:'F',cl
 function gotX(t,o){if(CO)CO.pk.add(o.id);else gotN(t)}
 function coPres(p){if(RM)RM.presence(p).catch(()=>{})}
 function coAll(){return RM.peers().filter(p=>p.kind=='viewer'&&p.presence&&p.presence.jt!=null).sort((a,b)=>(a.presence.jt-b.presence.jt)||(a.peer<b.peer?-1:1))}
-function coPlayers(){const P=[{x:px,z:pz,f:fl,hd:!!hid,fo:flOn&&bat>0&&blk<=0,st:stillT}];RM.peers().forEach(p=>{if(p.isMe||p.kind!='viewer')return;const q=p.presence;if(q&&q.lv&&q.x!=null)P.push({x:q.x,z:q.z,f:q.f,hd:!!q.hd,fo:!!q.fo,st:q.st||0,key:p.peer})});return P}
+function myId(){const m=RM&&RM.peers().find(p=>p.isMe);return m?m.peer:'me'}
+function coPlayers(){const P=[{x:px,z:pz,f:fl,hd:!!hid,fo:flOn&&bat>0&&blk<=0,st:stillT,key:myId()}];RM.peers().forEach(p=>{if(p.isMe||p.kind!='viewer')return;const q=p.presence;if(q&&q.lv&&q.x!=null)P.push({x:q.x,z:q.z,f:q.f,hd:!!q.hd,fo:!!q.fo,st:q.st||0,key:p.peer})});return P}
 
 /* 로비 */
 async function coJoin(code){
@@ -435,7 +436,7 @@ function coLobby(){if(!CO||CO.live)return;const all=coAll(),host=all[0];CO.host=
  const s=load(UID);$('#costart').style.display=CO.host?'block':'none';$('#costart2').style.display=(CO.host&&s!==null&&s>0)?'block':'none';if(s!==null)$('#costart2').textContent=`이어서 시작 (${s+1}일차)`;
  $('#cowait').textContent=CO.host?'친구들이 다 모이면 시작을 누르세요.':'방장이 시작하길 기다리는 중…';
  if(CO.H&&CO.H.run>0)coBegin()}
-function coStart(cont){let s=cont?load(UID):0;if(s===null)s=0;CO.host=true;CO.H={run:1,n:s,seed:(Math.random()*1e9)|0,ph:'day',nr:0,k:0,tm:0,g:[0,0,0,0]};coPres({H:CO.H});coBegin()}
+function coStart(cont){let s=cont?load(UID):0;if(s===null)s=0;CO.host=true;CO.H={run:1,n:s,seed:(Math.random()*1e9)|0,ph:'day',nr:0,k:0,tm:0,g:[0,0,0,0],dd:[]};coPres({H:CO.H});coBegin()}
 function coBegin(){if(!CO||CO.started)return;CO.started=1;$('#co').style.display='none';if(!begin()){CO.started=0;$('#co').style.display='flex';return}
  if(CO.H.run==1&&CO.H.n==0)opening();else coEnter()}
 function coEnter(){CO.live=true;CO.run=-1;coPres({lv:1});coFollow()}
@@ -454,7 +455,12 @@ function coTick(dt){if(!RM||!CO||!CO.live)return;coT+=dt;if(coT<.1)return;coT=0;
 function coFollow(){const H=CO&&CO.H;if(!H||!CO.live)return;
  if(H.run!==CO.run){const wasNight=CO.ph=='night';CO.run=H.run;n=H.n;SEED=H.seed;CO.ph='day';CO.nr=0;CO.sl=0;if(wasNight)toast('아침이 밝았다.',2500);startDay()}
  if(H.ph=='end'&&!CO.ended){CO.ended=1;state='pause';ending();return}
- if(H.ph=='night'&&(CO.ph!='night'||H.nr!==CO.nr)){const re=CO.ph=='night';CO.ph='night';CO.nr=H.nr;$('#ov').style.display='none';$('#hud').style.display='block';$('#act').style.display='flex';startNight();if(re){thump();screech();jumpScare('death');toast('누군가 붙잡혔다… 다시!',2600)}}}
+ if(H.ph=='night'&&(CO.ph!='night'||H.nr!==CO.nr)){const re=CO.ph=='night';CO.ph='night';CO.nr=H.nr;$('#ov').style.display='none';$('#hud').style.display='block';$('#act').style.display='flex';startNight();if(re){thump();screech();jumpScare('death');toast('모두 붙잡혔다… 다시!',2600)}}
+ const dd=H.dd||[],me=myId(),dead=H.ph=='night'&&dd.includes(me);
+ if(dd.length>(CO.ddn||0)&&!dead){const who=RM.peers().filter(p=>dd.includes(p.peer)&&!p.isMe).map(p=>String(p.presence&&p.presence.nm||'?').slice(0,10));if(who.length)toast(who.join(', ')+' 붙잡혔다! 새벽까지 버티면 살아난다.',3000)}
+ CO.ddn=dd.length;
+ if(dead&&!CO.dead&&state=='night'){CO.dead=1;if(hid)outOf(hid);hid=null;$('#hv').style.opacity=0;try{thump();screech()}catch(e){}jumpScare('death');toast('붙잡혔다… 동료가 새벽까지 버티면 다시 살아난다.',4000)}
+ if(!dead&&CO.dead){CO.dead=0;$('#gl').style.filter='';if(H.ph=='day')toast('동료 덕분에 다시 살아났다!',2600)}}
 function coSync(){if(!CO||!CO.live||!mis||!objs)return;
  const pre=CO.run+'|',U=new Set(CO.pk);RM.peers().forEach(p=>{if(!p.isMe&&p.presence&&Array.isArray(p.presence.pk))p.presence.pk.forEach(i=>{if(typeof i=='string'&&i.startsWith(pre))U.add(i)})});
  for(let i=objs.length-1;i>=0;i--){const o=objs[i];if(!o.id)continue;
@@ -469,17 +475,18 @@ function coSync(){if(!CO||!CO.live||!mis||!objs)return;
 function coHost(){const H=CO.H;if(!H)return;
  H.tm=Math.max(0,Math.ceil(timer));if(ghost)H.g=[+ghost.position.x.toFixed(2),+ghost.position.z.toFixed(2),ghost.f,+ghost.rotation.y.toFixed(2)];
  if(state=='day'&&CO.ph=='day'&&H.ph=='day'){const ps=coAll(),allSl=ps.length>0&&ps.every(p=>p.isMe?CO.sl:(!p.presence.lv||(p.presence.rn===H.run&&p.presence.sl)));
-  if(allSl||timer<=0){H.k=n==13?2:(mis.got<mis.need?1:0);H.nr=0;H.ph='night'}}
- else if(state=='night'&&CO.ph=='night'&&H.ph=='night'&&timer<=0){if(n==13)H.ph='end';else{H.n=n+1;H.run++;H.seed=(Math.random()*1e9)|0;H.ph='day';H.nr=0}}}
-function gUpdHost(dt){const g=ghost;if(!g)return;const ab=g.ab||[],has=a=>ab.includes(a),P=coPlayers();gT+=dt;g.age=(g.age||0)+dt;{const here=P.some(p=>p.f==g.f&&!p.hd),oth=P.find(p=>p.f!=g.f&&!p.hd);ghostFollow(g,here?g.f:(oth?oth.f:g.f),dt)}
+  if(allSl||timer<=0){H.k=n==13?2:(mis.got<mis.need?1:0);H.nr=0;H.dd=[];H.ph='night'}}
+ else if(state=='night'&&CO.ph=='night'&&H.ph=='night'&&timer<=0){if(n==13)H.ph='end';else{H.n=n+1;H.run++;H.seed=(Math.random()*1e9)|0;H.ph='day';H.nr=0;H.dd=[]}}}
+function gUpdHost(dt){const g=ghost;if(!g)return;const ab=g.ab||[],has=a=>ab.includes(a),DD=CO.H.dd||[],ALL=coPlayers(),P=ALL.filter(p=>!DD.includes(p.key));gT+=dt;g.age=(g.age||0)+dt;{const here=P.some(p=>p.f==g.f&&!p.hd),oth=P.find(p=>p.f!=g.f&&!p.hd);ghostFollow(g,here?g.f:(oth?oth.f:g.f),dt)}
  if(gT>(has('blink')?9:20)){gT=0;const t=P.find(p=>p.f==g.f&&!p.hd);if(has('blink')&&t){const a=rnd(0,6.28),r=rnd(4,6),x=t.x+Math.cos(a)*r,z=t.z+Math.sin(a)*r;if(Math.abs(x)<5.4&&Math.abs(z)<5.4&&!hit(x,z,g.f)){g.position.set(x,g.f*3,z);thump()}else gT=8}else reloc()}
  let best=null,bd=1e9;P.forEach(p=>{if(p.f!=g.f||p.hd)return;const d=Math.hypot(p.x-g.position.x,p.z-g.position.z);let ok=d<(g.chase?9:6.5);if(has('lure')&&p.fo&&d<14)ok=true;if(has('still')&&p.st>2.5&&d<14)ok=true;if(ok&&d<bd){best=p;bd=d}});
  if(g.age<(MODE?6:9))best=null;g.chase=!!best;let tx,tz,sp=g.sp;
  if(best){tx=best.x;tz=best.z}else{if(!g.w||Math.hypot(g.w[0]-g.position.x,g.w[1]-g.position.z)<.6)g.w=spot(g.f);[tx,tz]=g.w;sp*=.6}
  if(has('charge')&&g.chase){g.ct=(g.ct||0)+dt;const ph=g.ct%7.5;if(ph<1.3)sp*=3;else if(ph<2.8)sp=0}
  const ax=tx-g.position.x,az=tz-g.position.z,l=Math.hypot(ax,az)||1;g.position.x+=ax/l*sp*dt;g.position.z+=az/l*sp*dt;g.position.y=g.f*3+Math.abs(Math.sin(performance.now()*.004))*.06;g.rotation.y=Math.atan2(ax,az);g.anim&&g.anim(performance.now()/1000);
- let kill=false;g.hk=g.hk||{};P.forEach(p=>{const key=p.key||'me';if(p.f!=g.f){g.hk[key]=0;return}const d=Math.hypot(p.x-g.position.x,p.z-g.position.z);if(!p.hd&&d<.9)kill=true;if(p.hd&&d<1.8){g.hk[key]=(g.hk[key]||0)+dt;if(g.hk[key]>2.5)kill=true}else g.hk[key]=0});
- if(kill&&g.age>3&&CO.H)CO.H.nr++}
+ const kill=[];g.hk=g.hk||{};P.forEach(p=>{const key=p.key||'me';if(p.f!=g.f){g.hk[key]=0;return}const d=Math.hypot(p.x-g.position.x,p.z-g.position.z);if(!p.hd&&d<.9)kill.push(key);if(p.hd&&d<1.8){g.hk[key]=(g.hk[key]||0)+dt;if(g.hk[key]>2.5)kill.push(key)}else g.hk[key]=0});
+ if(kill.length&&g.age>3&&CO.H){const H=CO.H;H.dd=[...DD,...kill.filter(k=>!DD.includes(k))];g.age=0;g.hk={}; // 잡은 뒤 잠깐 쫓지 않음
+  if(ALL.every(p=>H.dd.includes(p.key))){H.nr++;H.dd=[]}}} // 전원 잡힘 → 그 밤 다시
 function gUpdClient(dt){const g=ghost,H=CO.H;if(!g||!H||!H.g)return;
  g.f=H.g[2];const k=Math.min(1,dt*8);g.position.x+=(H.g[0]-g.position.x)*k;g.position.z+=(H.g[1]-g.position.z)*k;g.position.y=g.f*3+Math.abs(Math.sin(performance.now()*.004))*.06;g.rotation.y=H.g[3];g.anim&&g.anim(performance.now()/1000);
  g.chase=g.f==fl&&!hid&&Math.hypot(px-g.position.x,pz-g.position.z)<8}
@@ -488,7 +495,8 @@ function ghostFx(dt){const g=ghost;if(!g)return;const ab=g.ab||[],has=a=>ab.incl
  if(has('lights')&&same&&d<5.5&&!blk&&Math.random()<dt*.6)blk=rnd(2,3.5);
  slow=has('curse')&&same&&d<4.5?.5:1;$('#gl').style.filter=has('curse')&&same&&d<6?`blur(${((1-d/6)*3).toFixed(1)}px)`:'';
  let vis=true;if(has('unseen')){const fx=-Math.sin(yaw),fz=-Math.cos(yaw);vis=same&&(d<1.8||(lit&&d<11&&((g.position.x-px)*fx+(g.position.z-pz)*fz)/(d||1)>.93))}
- g.visible=vis;const pr=same?cl(1-d/8,0,1):0;$('#vg').style.opacity=g.chase?pr*.8:0}
+ g.visible=vis;const pr=same?cl(1-d/8,0,1):0;$('#vg').style.opacity=g.chase?pr*.8:0;
+ if(CO&&CO.dead){slow=1;$('#gl').style.filter='grayscale(1) brightness(.6)';$('#vg').style.opacity=0}}
 function coNight(dt){if(CO.host)gUpdHost(dt);else gUpdClient(dt);ghostFx(dt)}
 
 /* 동료 아바타 */
@@ -754,7 +762,7 @@ function mpUpd(){const p=$('#mp');if(!mis||(state!='day'&&state!='night')){p.sty
  if(mis.imp)h+='<div class="imp">&lt;당신의 플레이어로 수행 불가&gt;</div>';
  else if(mis.c){mis.ts.forEach(t=>{const c=mis.c[t],ok=c.got>=c.need;h+=`<div class="${ok?'ok':''}">${ok?'✔':'▫'} ${MD[t](c,mis)}</div>`});if(carry)h+=`<div>➜ 제물을 ${FL[mis.af]} 제단으로 가져가라</div>`;h+=`<div style="opacity:.6;font-size:12px">${mis.fs||''}${mis.got>=mis.need?' · 완료! 잠들 수 있다':''}</div>`}
  h+='</div>';if(p._h!==h){p.innerHTML=h;p._h=h}}
-function startNight(){state='night';dead=0;env(1);horrorReset();timer=n==13?240:200+n*10;hid=null;ghostOff();
+function startNight(){state='night';dead=0;env(1);horrorReset();timer=n==13?240:200+n*10;if(hid)outOf(hid);hid=null;ghostOff();
  const k=(CO&&CO.H&&CO.H.k!=null&&CO.H.ph=='night')?CO.H.k:(n==13?2:(mis.got<mis.need?1:0));ghost=(()=>{try{return mkGhostV(k,n)}catch(e){console.error(e);return mkGhost(k)}})();for(let i=0;i<(MODE?1:2);i++){const ff=Math.floor(Math.random()*3),[x,z]=spot(ff);spawnExtra('bat',ff,x,z,0)}
  ghost.k=k;ghost.ab=AB[n];ghost.sp=(k==2?3.7:1.4+n*.11+(k?1.2:0))*(MODE?1.15:1);ghost.f=fl;SC.add(ghost);reloc();ghost.grace=MODE?6:9;gT=0;hf=0;phOff();passT=rnd(15,25);
  $('#bs').style.display='none';try{slam(0);setTimeout(()=>whisper(-.7,.3),900)}catch(e){}toast(k==2?'지금껏 보지 못한 형체가 온다…':k?'눈이 붉다. 미션을 완수하지 못했다…':`밤이다. ${NAMES[n]}이(가) 집 어딘가에 있다.`,3500)}
@@ -763,7 +771,7 @@ function seenFrom(f,ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),N=Math.ceil(d/.
 function hiddenSpot(f){let s=spot(f);for(let i=0;i<60;i++){s=spot(f);if(f!=0||(Math.hypot(s[0],s[1]-3)>4.5&&!seenFrom(0,0,3,s[0],s[1])))return s}return s}
 function farSpot(f){let b=[0,3],bd=-1;for(let i=0;i<40;i++){const s=spot(f),d=Math.hypot(s[0]-px,s[1]-pz);if(d>bd){bd=d;b=s}}return b}
 function reloc(){const [x,z]=farSpot(fl);ghost.f=fl;ghost.position.set(x,fl*3,z);ghost.w=null}
-function die(){if(state!='night')return;state='dead';phOff();thump();screech();jumpScare('death');ghost&&ghost.lookAt(CAM.position);$('#vg').style.opacity=1;$('#hv').style.opacity=0;hid=null;
+function die(){if(state!='night')return;state='dead';phOff();thump();screech();jumpScare('death');ghost&&ghost.lookAt(CAM.position);$('#vg').style.opacity=1;$('#hv').style.opacity=0;if(hid)outOf(hid);hid=null;
  setTimeout(()=>{ghostOff();ov('붙잡혔다…','눈에 보이는 것을 믿지 말랬는데.','다시 도전',startNight)},900)}
 function ov(h,p,b,cb){const o=$('#ov');o.children[0].textContent=h;o.children[1].innerHTML=p;o.children[2].textContent=b;o.children[2].onclick=()=>{o.style.display='none';cb&&cb()};o.style.display='flex';state0=state;state='pause'}
 let state0;const _ov=ov;ov=(h,p,b,cb)=>{const s=state;_ov(h,p,b,()=>{state=s;cb&&cb()});state0=s;state='pause'};
@@ -786,7 +794,8 @@ function buildBoxes(){const RR=mul(7331),wd=dk(0x3a2414),wd2=dk(0x24160c),mt=dk(
   if(hit(fx+lx*o,fz+lz*o,f)&&hit(fx-lx*o,fz-lz*o,f))continue; // 통로 막지 않기
   if(f==0&&Math.hypot(x,z-3)<1.8)continue;
   if(BOXES.some(b=>b.f==f&&Math.hypot(b.x-x,b.z-z)<1.7)||CL.some(c=>c.f==f&&Math.hypot(c.x-x,c.z-z)<1.6))continue;
-  BOXES.push(mkBox(ty,x,z,f,nx,nz,wd,wd2,mt));COL[f].push(fp(x,z,S,nx,nz));made++}}}
+  BOXES.push(mkBox(ty,x,z,f,nx,nz,wd,wd2,mt));COL[f].push(fp(x,z,S,nx,nz));made++}}
+ BOXES.forEach(c=>{if(c.ty=='wardrobe')CL.push({x:c.x,z:c.z,f:c.f,w:c,ex:c.fx,ez:c.fz})})} // 옷장도 밤엔 숨는 곳
 function mkBox(ty,x,z,f,nx,nz,wd,wd2,mt){const g=new T.Group(),S=BXT[ty],W=S.w,D=S.d;g.position.set(x,f*3,z);g.rotation.y=Math.atan2(nx,nz);SC.add(g);
  const b=(p,X,Y,Z,w,h,d,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(X,Y,Z);p.add(o);return o},
  kn=(p,X,Y,Z)=>{const o=new T.Mesh(new T.SphereGeometry(.025,8,6),mt);o.position.set(X,Y,Z);p.add(o)},
@@ -822,17 +831,17 @@ function spat(){if(SPT.length<4){const k=SPT.length;SPT.push(tex(256,256,(x,w,h)
 function actUpd(dt){BOXES.forEach(c=>{const p=c.t;c.t+=(c.open-c.t)*Math.min(1,dt*7);if(Math.abs(c.t-p)>1e-4)c.mv(c.t);if(c.it)c.it.visible=c.t>.3});
  ACT=null;if(!hid&&(state=='day'||state=='night')){const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let bd=9;
   if(state=='day'&&NEARC){ACT={k:'candle',o:NEARC.o};bd=NEARC.d}
-  BOXES.forEach(c=>{if(c.f!=fl)return;const dx=c.x-px,dz=c.z-pz,d=Math.hypot(dx,dz),df=Math.hypot(c.fx-px,c.fz-pz); // 가운데 또는 문 앞 기준, 시선은 넉넉하게
+  BOXES.forEach(c=>{if(c.f!=fl||(state=='night'&&c.ty=='wardrobe'))return;const dx=c.x-px,dz=c.z-pz,d=Math.hypot(dx,dz),df=Math.hypot(c.fx-px,c.fz-pz); // 가운데 또는 문 앞 기준, 시선은 넉넉하게
    if((d<1.9||df<1.1)&&(dx*fx+dz*fz)>d*.2&&d<bd){bd=d;ACT={k:'box',c}}});
-  CL.forEach(c=>{if(c.f!=fl)return;const dx=c.x-px,dz=c.z-pz,d=Math.hypot(dx,dz);if(d<1.8&&(dx*fx+dz*fz)>d*.2&&d<bd){bd=d;ACT={k:'closet',c}}}); // 숨는 장롱도 E로
+  CL.forEach(c=>{if(c.f!=fl||(c.w&&state!='night'))return;const dx=c.x-px,dz=c.z-pz,d=Math.hypot(dx,dz);if(d<1.8&&(dx*fx+dz*fz)>d*.2&&d<bd){bd=d;ACT={k:'closet',c}}}); // 숨는 장롱도 E로
   if(state=='day')objs.forEach(o=>{if(o.ty!='clean'||o.f!=fl)return;const dx=o.x-px,dz=o.z-pz,d=Math.hypot(dx,dz),de=d+(pit>-.35?.6:0); // 바닥을 볼 때만 핏자국이 가구보다 먼저
    if(d<1.7&&(d<.7||(dx*fx+dz*fz)>d*.3)&&de<bd){bd=de;ACT={k:'blood',o}}})}
  if(!ACT||ACT.k!='blood')SCRUB=0;
- const bb=$('#bb'),lb=ACT?(ACT.k=='candle'?'후~ 불기':ACT.k=='box'?(ACT.c.open?ACT.c.nm+' 닫기':ACT.c.nm+' 열기'):ACT.k=='closet'?(state=='night'?'장롱에 숨기':'장롱 열기'):(SCRUB?`닦는 중… ${Math.min(99,ACT.o.p*100|0)}%`:'핏자국 닦기 (꾹)')):'';
+ const bb=$('#bb'),lb=ACT?(ACT.k=='candle'?'후~ 불기':ACT.k=='box'?(ACT.c.open?ACT.c.nm+' 닫기':ACT.c.nm+' 열기'):ACT.k=='closet'?(state=='night'?(ACT.c.w?'옷장':'장롱')+'에 숨기':'장롱 열기'):(SCRUB?`닦는 중… ${Math.min(99,ACT.o.p*100|0)}%`:'핏자국 닦기 (꾹)')):'';
  bb.style.display=ACT?'block':'none';const L=bb.querySelector('.lb');if(L.textContent!==lb)L.textContent=lb}
-function actE(){if(hid){if(state=='night')$('#bh').click();return} // 숨은 상태에서 E = 나오기
+function actE(){if(CO&&CO.dead)return;if(hid){if(state=='night')$('#bh').click();return} // 숨은 상태에서 E = 나오기
  if(!ACT)return;if(ACT.k=='candle')blowBtn();else if(ACT.k=='blood')SCRUB=1;
- else if(ACT.k=='closet'){if(state=='night'){const c=ACT.c;hid=c;px=c.x;pz=c.z;$('#hv').style.opacity=1}else{try{creak(0)}catch(e){}toast('텅 빈 장롱이다. 밤이 되면 여기 숨을 수 있다.',2000)}}
+ else if(ACT.k=='closet'){if(state=='night'){const c=ACT.c;if(c.w){c.w.open=0}hid=c;px=c.x;pz=c.z;$('#hv').style.opacity=1}else{try{creak(0)}catch(e){}toast('텅 빈 장롱이다. 밤이 되면 여기 숨을 수 있다.',2000)}}
  else toggleBox(ACT.c)}
 function toggleBox(c){c.open=c.open?0:1;try{c.ty=='wardrobe'||c.ty=='chest'?creak(0):nz(500,2,.25,.18,0,250,'lowpass')}catch(e){}
  if(!c.open)return;
@@ -879,7 +888,8 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const k=KM[e.
 $('#mp').onclick=()=>$('#mp').classList.toggle('mini');
 addEventListener('blur',rst);document.addEventListener('visibilitychange',rst);document.addEventListener('mouseleave',rst);addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&!e.buttons&&(jid!=null||lid!=null))rst()});
 const nearCl=()=>CL.find(c=>c.f==fl&&Math.hypot(c.x-px,c.z-pz)<1.8);
-$('#bh').onclick=()=>{if(hid){px=hid.x-Math.sign(hid.x)*1.3;pz=hid.z;hid=null;$('#hv').style.opacity=0}else{const c=nearCl();if(c){hid=c;px=c.x;pz=c.z;$('#hv').style.opacity=1}}};
+const outOf=h=>{px=h.ex!=null?h.ex:h.x-Math.sign(h.x)*1.3;pz=h.ez!=null?h.ez:h.z}; // 숨은 곳에서 나올 위치
+$('#bh').onclick=()=>{if(CO&&CO.dead)return;if(hid){outOf(hid);hid=null;$('#hv').style.opacity=0}else{const c=nearCl();if(c){if(c.w)c.w.open=0;hid=c;px=c.x;pz=c.z;$('#hv').style.opacity=1}}};
 $('#bs').onclick=()=>{if(state!='day')return;if(CO){CO.sl=1;coPres({sl:1});toast('모두 준비되면 밤이 된다…',2500);$('#bs').style.display='none'}else startNight()};
 
 /* ---------- 루프 ---------- */
@@ -895,7 +905,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000
   missionUpd(dt,t);items=items.filter(i=>{i.rotation.y+=dt*2;i.position.y=i.userData.f*3+.9+Math.sin(t*.004+i.position.x)*.08;
    if(i.userData.f==fl&&!hid&&Math.hypot(i.position.x-px,i.position.z-pz)<.9){SC.remove(i);mis.got++;beep();toast(mis.got>=mis.need?'미션 완수!':`${mis.item} ${mis.got}/${mis.need}`,1800);return false}return true});
   LT.forEach(l=>l.intensity=nightOn?(Math.random()>.95?0:.04):(MODE?.2:.35));
-  const mm=Math.max(0,Math.ceil(timer));$('#h1').textContent=`${n+1}일차 · ${nightOn?'밤 — 새벽까지 버텨라':'아침'}`;
+  const mm=Math.max(0,Math.ceil(timer));$('#h1').textContent=`${n+1}일차 · ${nightOn?(CO&&CO.dead?'붙잡힘 — 동료가 새벽까지 버티길…':'밤 — 새벽까지 버텨라'):'아침'}`;
   $('#h2').textContent=`${FL[fl]} · ${Math.floor(mm/60)}:${String(mm%60).padStart(2,'0')}`;
   mpUpd();joy.style.display=(IS_TOUCH&&!hid)?'block':'none';
   if(state=='day'&&timer<=0&&!CO)startNight();
