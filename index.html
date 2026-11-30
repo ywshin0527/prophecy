@@ -538,11 +538,11 @@ function coPlayers(){const P=[{x:px,z:pz,f:fl,hd:!!hid,fo:flOn&&bat>0&&blk<=0,st
 
 /* 로비 */
 async function coJoin(code){
- const sub=$('#cosub');sub.textContent='연결 중…';code=code.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const sub=$('#cosub');sub.textContent='연결 중… (서버가 잠들어 있으면 최대 1분 걸려요)';code=code.toLowerCase().replace(/[^a-z0-9]/g,'');
  if(code.length<3){sub.textContent='방 코드는 3글자 이상이에요.';return}
  let RR=null;try{RR=await Promise.race([window.claude.use('room'),new Promise(r=>setTimeout(()=>r(null),6000))])}catch(e){}
- if(!RR){sub.textContent='같이하기를 쓸 수 없어요. 공유받은 링크로, 로그인한 상태에서 열어야 해요.';return}
- try{RM=await RR.join('fp-'+code)}catch(e){RM=null;sub.textContent='방에 들어가지 못했어요. 코드를 확인하세요.';return}
+ if(!RR){sub.textContent='같이하기를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.';return}
+ try{RM=await RR.join('fp-'+code)}catch(e){RM=null;sub.textContent='같이하기 서버에 연결하지 못했어요. 서버가 깨어나는 중일 수 있으니 잠시 후 다시 시도하세요.';return}
  UID=$('#uid').value.trim();
  CO={code,name:UID,jt:Date.now(),pk:new Set(),sl:0,run:0,ph:'',nr:0,H:null,host:false,live:false,started:0,ended:0,av:{}};
  RM.presence({nm:UID,jt:CO.jt,lv:0});RM.onPeers(coLobby);
@@ -1061,13 +1061,15 @@ async function ending(){const c=$('#cin');c.className='ov';c.style.display='flex
 /* ---------- 시작 ---------- */
 let UID='';const key=u=>'fp_'+u.toLowerCase();
 const load=u=>{try{const v=localStorage.getItem(key(u));return v===null?null:+v}catch(e){return null}};
-function save(){try{localStorage.setItem('fp_m_'+UID,MODE);localStorage.setItem(key(UID),n);localStorage.setItem('fp_last',UID)}catch(e){}}
+const mkey=u=>'fpm_'+u.toLowerCase(); // 모드 저장 키 (진행 키와 같은 규칙: 대소문자 무시)
+function save(){try{localStorage.setItem(mkey(UID),MODE);localStorage.setItem(key(UID),n);localStorage.setItem('fp_last',UID)}catch(e){}}
 function del(){try{localStorage.removeItem(key(UID))}catch(e){}}
 function chk(){$('#menu').scrollTop=0;const u=$('#uid').value.trim(),s=u?load(u):null;$('#ct').style.display=s===null?'none':'block';if(s!==null)$('#ct').textContent=`이어하기 (${s+1}일차${gm(u)?' · 공포':''})`;$('#ng').disabled=!u;$('#ng').style.opacity=u?1:.4}
 $('#uid').oninput=chk;
 function setMode(m){MODE=m;$('#m0').classList.toggle('sel',!m);$('#m1').classList.toggle('sel',!!m);$('#mdesc').textContent=m?'공포 모드 — 훨씬 어둡다. 액자 속 얼굴이 변하고, 귀신이 더 빠르고, 전지가 빨리 닳는다.':'보통 모드 — 기본 난이도.'}
 $('#m0').onclick=()=>setMode(0);$('#m1').onclick=()=>setMode(1);setMode(0);
-const gm=u=>{try{return +(localStorage.getItem('fp_m_'+u)||0)}catch(e){return 0}};
+const gm=u=>{try{let v=localStorage.getItem(mkey(u));if(v===null)v=localStorage.getItem('fp_m_'+u); // 예전 키로 저장된 기록도 읽기
+ return +(v||0)}catch(e){return 0}};
 try{$('#uid').value=localStorage.getItem('fp_last')||''}catch(e){}chk();
 function begin(){const u=$('#uid').value.trim();if(!u){$('#uid').focus();return 0}UID=u;aud();if(!R)try{initGL()}catch(e){alert('이 기기에서는 3D(WebGL)를 쓸 수 없어요.');return 0}$('#menu').style.display='none';return 1}
 $('#cop').onclick=()=>{const u=$('#uid').value.trim();if(!u){$('#uid').placeholder='먼저 아이디를 입력하세요';$('#uid').focus();return}$('#co').style.display='flex';$('#cop1').style.display='flex';$('#cop2').style.display='none';$('#cosub').textContent='친구와 같은 방 코드를 입력하면 한 집에서 함께 해요. (최대 4명)'};
