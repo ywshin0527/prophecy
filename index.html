@@ -1150,7 +1150,7 @@ function cutF1(dt,t){ct+=dt;const c=CU;if(!c||!c.k1)return;
 
 /* ---------- 요새 본편 ---------- */
 const DV=[[1,0],[-1,0],[0,1],[0,-1]];
-let cf=0,FG=null,F=null,gd=[],its=[],door=null,torches=[],deb=[],keys=0,invN=0,busy=0,pcell=[0,0],pd=null,stepT=0,noiseCD=0,hbT=0,flOn2=true,ACT2=null,crystal=null,CRb=[],lastHud='',tk=0;
+let vil=null,cf=0,FG=null,F=null,gd=[],its=[],door=null,torches=[],deb=[],keys=0,invN=0,busy=0,pcell=[0,0],pd=null,stepT=0,noiseCD=0,hbT=0,flOn2=true,ACT2=null,crystal=null,CRb=[],lastHud='',tk=0;
 const got=new Set(),FOGC=0x03050a;
 const AMB2=new T.AmbientLight(0x2a3555,.5),HL=new T.PointLight(0x7090ff,.4,6),SP2=new T.SpotLight(0xdfe8ff,2.4,17,.42,.55),TL=[0,1,2].map(()=>new T.PointLight(0xff8a40,1,7));
 SP2.position.set(0,0,0);SP2.target.position.set(0,0,-1);CM.add(SP2,SP2.target,HL);SC2.add(AMB2,...TL);
@@ -1208,7 +1208,7 @@ function build(f){
  if(enSide!=null){const d0=mkDoor(F.en[0],F.en[1],enSide,false);d0.lk.material.color.set(0x222222)}
  if(!isL){const ss=solidSides(F,F.ex[0],F.ex[1]).filter(s=>!(F.ex[0]==F.en[0]&&F.ex[1]==F.en[1]&&s==enSide));door=mkDoor(F.ex[0],F.ex[1],ss[Math.floor(r2()*ss.length)],true)}
  /* 장애물 / 소품 */
- const dens=isL?0:Math.min(.75,.1+f*.02),wd=new T.MeshStandardMaterial({map:woodTex(),roughness:.9}),stn=new T.MeshStandardMaterial({map:TXW,color:0x888888,roughness:.9});
+ const dens=isL?.55:Math.min(.75,.1+f*.02),wd=new T.MeshStandardMaterial({map:woodTex(),roughness:.9}),stn=new T.MeshStandardMaterial({map:TXW,color:0x888888,roughness:.9});
  const mkObs=(x,z,v)=>{let w,m;
   if(v<.42||f<3&&v<.7){w=1.1;m=new T.Mesh(new T.BoxGeometry(w,1,w),wd);m.position.set(x,.5,z);m.rotation.y=(r2()-.5)*.4;FG.add(m);if(r2()<.35){const m2=new T.Mesh(new T.BoxGeometry(.8,.8,.8),wd);m2.position.set(x+(r2()-.5)*.2,1.4,z);m2.rotation.y=r2()*3;FG.add(m2)}}
   else if(v<.72){w=.85;m=new T.Mesh(new T.CylinderGeometry(.4,.36,1,12),wd);m.position.set(x,.5,z);FG.add(m);[.25,.75].forEach(y=>{const b=new T.Mesh(new T.CylinderGeometry(.42,.42,.06,12),mat(0x15110e,{metalness:.6}));b.position.set(x,y,z);FG.add(b)})}
@@ -1216,7 +1216,7 @@ function build(f){
   OB.push([x-w/2,z-w/2,x+w/2,z+w/2])};
  const ex=F.ex,en=F.en;
  for(let x=0;x<GN;x++)for(let z=0;z<GN;z++){const isE=x==en[0]&&z==en[1],isX=x==ex[0]&&z==ex[1];if(isE||isX)continue;const cx=cc(x),cz=cc(z);
-  if(!isL)[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(o=>{if(r2()<dens*.45)mkObs(cx+o[0]*1.12,cz+o[1]*1.12,r2())});
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(o=>{if(r2()<dens*.45)mkObs(cx+o[0]*1.12,cz+o[1]*1.12,r2())});
   if(r2()<.1+f*.004){const p=new T.Mesh(new T.PlaneGeometry(1.2+r2(),1.2+r2()),new T.MeshBasicMaterial({map:spat(),transparent:true,depthWrite:false}));p.rotation.x=-Math.PI/2;p.rotation.z=r2()*6;p.position.set(cx+(r2()-.5)*2.4,.015,cz+(r2()-.5)*2.4);FG.add(p)}
   if(r2()<.09){const g=new T.Group(),bn=mat(0xcfc8b4,{roughness:.9}),sk=new T.Mesh(new T.SphereGeometry(.12,10,8),bn);sk.position.y=.12;g.add(sk);for(let i=0;i<5;i++){const b=new T.Mesh(new T.CylinderGeometry(.025,.025,.4,5),bn);b.position.set((r2()-.5)*.8,.03,(r2()-.5)*.8);b.rotation.set(Math.PI/2,0,r2()*3);g.add(b)}g.position.set(cx+(r2()-.5)*2.2,0,cz+(r2()-.5)*2.2);FG.add(g)}
   if(f>=5&&r2()<.06+Math.min(.12,f*.004)){const px2=cx+(r2()-.5)*1.6,pz2=cz+(r2()-.5)*1.6;deb.push({x:px2,z:pz2});for(let i=0;i<6;i++){const s=new T.Mesh(new T.TetrahedronGeometry(.07),new T.MeshStandardMaterial({color:0xd0d6e0,roughness:.2,metalness:.5}));s.position.set(px2+(r2()-.5)*.8,.05,pz2+(r2()-.5)*.8);s.rotation.set(r2()*3,r2()*3,r2()*3);FG.add(s)}}
@@ -1235,9 +1235,11 @@ function build(f){
  /* 심장 (35층) */
  if(isL){const m=new T.Group(),pd2=new T.Mesh(new T.CylinderGeometry(.8,1,.9,12),stn);pd2.position.y=.45;m.add(pd2);const cr=new T.Mesh(new T.IcosahedronGeometry(.6,0),new T.MeshStandardMaterial({color:0x6a8aff,emissive:0x4a60ff,emissiveIntensity:1,roughness:.2}));cr.position.y=1.9;m.add(cr);const g2=glow('core','rgba(120,150,255,',5);g2.position.y=1.9;m.add(g2);const pl=new T.PointLight(0x6a8aff,2,12);pl.position.y=2;m.add(pl);m.position.set(cc(4),0,cc(4));FG.add(m);crystal={m,cr,x:cc(4),z:cc(4)}}
  /* 귀신 */
- const gc=isL?6:Math.min(9,2+Math.floor(f/4)),cands=[];for(let x=0;x<GN;x++)for(let z=0;z<GN;z++)if(F.d[x][z]>=(isL?3:Math.max(4,F.mx*.25))&&!(x==ex[0]&&z==ex[1]))cands.push([x,z]);
+ const gc=isL?0:Math.min(9,2+Math.floor(f/4)),cands=[];for(let x=0;x<GN;x++)for(let z=0;z<GN;z++)if(F.d[x][z]>=(isL?3:Math.max(4,F.mx*.25))&&!(x==ex[0]&&z==ex[1]))cands.push([x,z]);
  for(let i=0;i<gc&&cands.length;i++){const c=cands.splice(Math.floor(r2()*cands.length),1)[0];let m;try{m=mkGhostV(0,(f+i)%13)}catch(e){m=mkGhost(1)}const ls=[];m.traverse(o=>{if(o.isLight)ls.push(o)});ls.forEach(o=>o.parent.remove(o));m.position.set(cc(c[0]),0,cc(c[1]));FG.add(m);
   gd.push({m,x:cc(c[0]),z:cc(c[1]),ry:r2()*6,st:'patrol',tc:null,pc:null,meter:0,lost:0,last:null,wait:0,sd:null,home:c})}
+ /* 메인 빌런 (35층): 같이 죽으려고 쫓아온다 */
+ vil=null;tint.style.opacity=0;if(isL){const m=mkGhost(2),ls=[];m.traverse(o=>{if(o.isLight)ls.push(o)});ls.forEach(o=>o.parent.remove(o));const g3=glow('vil','rgba(255,40,30,',3.2);g3.position.y=1.4;m.add(g3);m.position.set(cc(0),0,cc(0));FG.add(m);vil={m,x:cc(0),z:cc(0),ry:0,hist:[],acc:0,el:0,lunge:0,cd:7,tc:null,map:null}}
  /* 플레이어 */
  const dvv=enSide!=null?DV[enSide]:[0,1];px=cc(en[0])-dvv[0]*.9;pz=cc(en[1])-dvv[1]*.9;yaw=Math.atan2(dvv[0],dvv[1]);pit=0;pcell=cellOf(px,pz);pd=bfs(F,pcell);
  showSub(isL?'요새의 맨 꼭대기. 심장이 뛰고 있다.':`요새 ${f+1}층`,2800)}
@@ -1273,6 +1275,10 @@ function playF(dt,t){
   noiseCD-=dt;if(moving&&noiseCD<=0)for(const b of deb)if(Math.hypot(b.x-px,b.z-pz)<.8){noiseCD=4;try{nz(3000,2,.5,.5,0,1500);thump()}catch(e){}toast('유리 조각이 부서지는 소리가 울렸다…',1800);gd.forEach(g=>{if(Math.hypot(g.x-px,g.z-pz)<12&&g.st!='chase'){g.st='search';g.last=[px,pz];g.sd=bfs(F,cellOf(px,pz));g.wait=0}});break}
   const P=gParams();let mxm=0,near=9;
   for(const g of gd){const d=gUpd(g,P,moving,dt,t);mxm=Math.max(mxm,g.meter);near=Math.min(near,d);if(d<.85){caught();break}}
+  if(vil){const v=vil;v.el+=dt;v.acc+=dt;if(v.acc>.2){v.acc=0;v.hist.push([px,pz])}const tg=v.hist[Math.max(0,v.hist.length-13)]||[px,pz],tcc=cellOf(tg[0],tg[1]);if(!v.tc||v.tc[0]!=tcc[0]||v.tc[1]!=tcc[1]){v.tc=tcc;v.map=bfs(F,tcc)}
+   const dv2=Math.hypot(px-v.x,pz-v.z);v.cd-=dt;if(v.lunge>0)v.lunge-=dt;else if(v.cd<=0&&dv2<7){v.lunge=.9;v.cd=9;try{screech()}catch(e){}}
+   const vs=v.lunge>0?4.4:2.5+Math.min(.5,v.el/120),vc=cellOf(v.x,v.z);if(vc[0]==v.tc[0]&&vc[1]==v.tc[1])moveTo(v,tg[0],tg[1],vs,dt);else{const nx=nextCell(v,v.map);if(nx)moveTo(v,cc(nx[0]),cc(nx[1]),vs,dt)}
+   v.m.position.set(v.x,0,v.z);v.m.rotation.y=v.ry;v.m.anim&&v.m.anim(t/1000);mxm=Math.max(mxm,Math.max(0,1-dv2/9));near=Math.min(near,dv2);tint.style.opacity=Math.max(0,1-dv2/8)*.55;if(dv2<.9)caught(true)}
   ab.style.display='block';const bi=ab.firstChild;bi.style.width=(mxm*100)+'%';bi.style.background=gd.some(g=>g.st=='chase')?'#ff4a3a':(mxm>.5?'#ffb04a':'#6aa0ff');
   hbT-=dt;if(mxm>.2&&hbT<=0){hbT=1.3-mxm*.8;try{beat(.25+mxm*.5)}catch(e){}}
  }
@@ -1299,7 +1305,7 @@ function use(){if(!ACT2||busy||mode!='play')return;const a=ACT2;
  else if(a.k=='door'){if(!door.open){if(keys>=2){door.open=1;keys-=2;try{creak(0);beep(520)}catch(e){}toast('문이 열렸다.',1800)}else{try{beep(220)}catch(e){}toast(`문이 잠겨 있다. 열쇠가 필요하다 (${keys}/2)`,2000)}}else enter()}
  else if(a.k=='core')destroy()}
 async function enter(){busy=1;ab.style.display='none';fade.style.opacity=1;try{beep(440)}catch(e){}await sl(700);if(cf+1>=NF)return;build(cf+1);fade.style.opacity=0;await sl(500);busy=0}
-function caught(){if(busy)return;busy=1;try{thump();screech();jumpScare('death')}catch(e){}state='pause';setTimeout(()=>{ov('붙잡혔다','…이 층의 입구에서 다시 시작한다.','다시 시도',()=>{build(cf);busy=0;state='ep2'})},600)}
+function caught(vl){if(busy)return;busy=1;subE.style.opacity=0;try{thump();screech();jumpScare('death')}catch(e){}state='pause';setTimeout(()=>{ov(vl?'빌런에게 붙잡혔다':'붙잡혔다',vl?'“…같이 가자.”<br>체크포인트(이 층의 입구)에서 다시 시작한다.':'체크포인트(이 층의 입구)에서 다시 시작한다.','다시 시도',()=>{tint.style.opacity=0;build(cf);busy=0;state='ep2'})},600)}
 
 /* ---------- 엔딩 / 시작 / 종료 ---------- */
 let endShake=0;
@@ -1321,7 +1327,7 @@ E.start=()=>{cutKind=2;E.on=true;state='ep2';mode='cut';ct=0;shake=0;lastHud='';
 E.flash=()=>{flOn2=!flOn2;try{beep(flOn2?800:500)}catch(e){}};E.use=use;
 E.frame=(dt,t)=>{if(!R)return;const a=innerWidth/innerHeight;if(CM.aspect!==a){CM.aspect=a;CM.fov=a<1?78:66;CM.updateProjectionMatrix()}
  if(mode=='cut'&&state=='ep2')cutF(dt,t);else if(mode=='play'&&state=='ep2')playF(dt,t);else if(mode=='end')endF(dt,t);R.render(SC2,CM)};
-E.T={build:f=>{mode='play';state='ep2';AMB2.visible=HL.visible=SP2.visible=true;TL.forEach(l=>l.visible=true);hud.style.display='block';build(f)},get F(){return F},get gd(){return gd},get its(){return its},get door(){return door},set keys(v){keys=v},get keys(){return keys},get busy(){return busy},use,get act(){return ACT2},get cf(){return cf},skipTo:t=>{ct=t},get mode(){return mode},finishCut,blocked,los,cellOf,cc};
+E.T={build:f=>{mode='play';state='ep2';AMB2.visible=HL.visible=SP2.visible=true;TL.forEach(l=>l.visible=true);hud.style.display='block';build(f)},get F(){return F},get gd(){return gd},get vil(){return vil},get its(){return its},get door(){return door},set keys(v){keys=v},get keys(){return keys},get busy(){return busy},use,get act(){return ACT2},get cf(){return cf},skipTo:t=>{ct=t},get mode(){return mode},finishCut,blocked,los,cellOf,cc};
 return E})();
 </script>
 </body>
