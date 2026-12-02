@@ -908,10 +908,10 @@ const setTouch=()=>{IS_TOUCH=true;document.body.classList.add('tc');setHow()};
 function setHow(){$('#how').innerHTML=IS_TOUCH?'1편 · 집안 공포<br>왼쪽 아래 조이스틱: 이동 · 화면 드래그: 시선<br>오른쪽 버튼: 손전등 · 열기/닦기(꾹) · 숨기 · 잠들기':'1편 · 집안 공포<br>WASD 이동 · 마우스 드래그 시선<br>Q 손전등 · E 열기/닫기·촛불 불기·핏자국 닦기(길게) · R 숨기/나오기 · F 잠들기 · M 미션 접기'}
 if(IS_TOUCH)document.body.classList.add('tc');setHow();
 function jmove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/50,y=(e.clientY-cy)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}if(l<.12){x=y=0}mv.x=x;mv.y=y;joy.firstChild.style.transform=`translate(${x*38}px,${y*38}px)`}
-addEventListener('pointerdown',e=>{if(e.pointerType!='mouse'&&!IS_TOUCH)setTouch();if(e.target.closest('button,#cin,#ov,#mp')||state=='menu'||state=='pause')return;if(e.pointerType!='mouse'&&e.clientX<innerWidth*.5&&e.clientY>innerHeight*.35&&jid==null){jid=e.pointerId;joy.style.display='block';jmove(e)}else if(lid==null){lid=e.pointerId;lo=[e.clientX,e.clientY]}});
+addEventListener('pointerdown',e=>{if(e.pointerType!='mouse'&&!IS_TOUCH)setTouch();if(e.target.closest('button,#cin,#ov,#mp')||state=='menu'||state=='pause')return;if(e.pointerType=='mouse'&&e.button!=2)return;if(e.pointerType!='mouse'&&e.clientX<innerWidth*.5&&e.clientY>innerHeight*.35&&jid==null){jid=e.pointerId;joy.style.display='block';jmove(e)}else if(lid==null){lid=e.pointerId;lo=[e.clientX,e.clientY]}});
 addEventListener('pointermove',e=>{if(e.pointerId==jid)jmove(e);else if(e.pointerId==lid){yaw-=(e.clientX-lo[0])*.006;pit=cl(pit-(e.clientY-lo[1])*.005,-1.2,1.2);lo=[e.clientX,e.clientY]}});
 const up=e=>{if(e.pointerId==jid){jid=null;mv.x=mv.y=0;joy.firstChild.style.transform=''}if(e.pointerId==lid)lid=null};
-addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 const rst=()=>{SCRUB=0;for(const k in K)K[k]=0;mv.x=mv.y=0;jid=lid=null;joy.firstChild.style.transform=''};
 const KM={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyQ:'q',KeyE:'e',KeyR:'r',KeyF:'f',KeyM:'m',ArrowUp:'arrowup',ArrowDown:'arrowdown',ArrowLeft:'arrowleft',ArrowRight:'arrowright'};
 const vis=id=>$(id).style.display!='none';
