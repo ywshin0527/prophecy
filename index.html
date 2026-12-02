@@ -21,6 +21,9 @@ html,body{height:100%;margin:0;background:#000;overflow:hidden;color:#eee6de;fon
 #bat u{display:block;width:110px;height:9px;border:1px solid rgba(255,255,255,.6);text-decoration:none}
 #bat i{display:block;height:100%;width:100%;background:#ffd24a}
 #toast{position:fixed;left:0;right:0;top:34%;text-align:center;font-size:20px;opacity:0;transition:opacity .6s;z-index:8;pointer-events:none;text-shadow:0 2px 12px #000;padding:0 20px}
+#eps{display:flex;gap:6px}.ep{font-family:inherit;color:#eee6de;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.35);padding:7px 18px;font-size:15px;letter-spacing:.12em;cursor:pointer;opacity:.6;touch-action:manipulation}.ep.sel{opacity:1;border-color:#ff5a5a;background:rgba(110,10,20,.6)}
+#menu.e2{background:radial-gradient(ellipse at 50% 35%,#0a1838,#020308 70%)}#menu.e2 h1{text-shadow:0 0 30px rgba(40,110,230,.65)}#menu.e2 .ep.sel{border-color:#5a9aff;background:rgba(10,40,110,.6)}#menu.e2 .btn.sel{background:rgba(10,40,110,.85);border-color:#5a9aff}
+.m1,.m2{display:contents}#menu:not(.e2) .m2,#menu.e2 .m1{display:none}
 .btn.sel{background:rgba(110,10,20,.85);border-color:#ff5a5a}.btn{font-family:inherit;color:#eee6de;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.55);padding:13px 28px;font-size:18px;letter-spacing:.12em;cursor:pointer;touch-action:manipulation}
 #act{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:10px;z-index:7}
 #joy{position:fixed;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);border-radius:50%;display:none;z-index:7;pointer-events:none}
@@ -58,7 +61,7 @@ body.tc .hk{display:none}.hk{margin-left:8px;font-size:12px;opacity:.65;border:1
 <div id="cop2"><div id="coroom"></div><div id="colist"></div><button class="btn" id="costart">시작</button><button class="btn" id="costart2">이어서 시작</button><small id="cowait"></small></div>
 <button class="btn" id="coback">돌아가기</button></div>
 <div class="ov" id="cin"><div id="cl"></div><button class="btn" id="y">응</button><button class="btn" id="no">아니</button></div>
-<div class="ov" id="menu" style="display:flex"><h1>FORBIDDEN<br>PROPHECY</h1><small id="how">1편 · 집안 공포</small><input id="uid" maxlength="16" placeholder="아이디 입력" autocomplete="off" aria-label="아이디"><div style="display:flex;gap:10px"><button class="btn sel" id="m0">보통</button><button class="btn" id="m1">공포</button></div><small id="mdesc" style="max-width:300px"></small><button class="btn" id="ng">새 게임</button><button class="btn" id="ct" style="display:none">이어하기</button><button class="btn" id="cop">같이하기</button><small>아이디별로 진행 상황이 저장돼요<br>(이 기기·브라우저에만 저장)</small></div>
+<div class="ov" id="menu" style="display:flex"><div id="eps"><button class="ep sel" id="e1">1편</button><button class="ep" id="e2">2편</button></div><h1>FORBIDDEN<br>PROPHECY</h1><div class="m1"><small id="how">1편 · 집안 공포</small></div><div class="m2"><small>2편</small></div><input id="uid" maxlength="16" placeholder="아이디 입력" autocomplete="off" aria-label="아이디"><div style="display:flex;gap:10px"><button class="btn sel" id="m0">보통</button><button class="btn" id="m1">공포</button></div><small id="mdesc" style="max-width:300px"></small><div class="m1"><button class="btn" id="ng">새 게임</button><button class="btn" id="ct" style="display:none">이어하기</button><button class="btn" id="cop">같이하기</button></div><div class="m2"><small id="lk"></small><button class="btn" id="ng2">2편 시작</button></div><small>아이디별로 진행 상황이 저장돼요<br>(이 기기·브라우저에만 저장)</small></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 let RS=null,SEED=0,OID=0;const $=s=>document.querySelector(s),T=THREE,rnd=(a,b)=>a+(RS?RS():Math.random())*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -966,7 +969,7 @@ async function ending(){const c=$('#cin');c.className='ov';c.style.display='flex
  await say('…이상하게도 대답이 들렸다.<br>“내가 널… 떠나서 미안해…”',5200);await say('부드러운 바람이 불었다.<br>그 따뜻함 속에서, 엄마가 느껴졌다.',5000);
  await say('나는 울기 시작했다.<br>그리움, 외로움, 스트레스, 슬픔… 지금까지의 모든 것을 쏟아냈다.',6500);
  c.className='ov';await say('<b style="font-size:34px;letter-spacing:.14em">FORBIDDEN PROPHECY</b><br>1편 · END',6000);
- del();coLeave();c.style.display='none';$('#menu').style.display='flex';chk();state='menu'}
+ try{localStorage.setItem(ckey(UID),1)}catch(e){}del();coLeave();c.style.display='none';$('#menu').style.display='flex';chk();state='menu';toast('2편이 열렸다…',3500)}
 
 /* ---------- 시작 ---------- */
 let UID='';const key=u=>'fp_'+u.toLowerCase();
@@ -974,7 +977,11 @@ const load=u=>{try{const v=localStorage.getItem(key(u));return v===null?null:+v}
 const mkey=u=>'fpm_'+u.toLowerCase(); // 모드 저장 키 (진행 키와 같은 규칙: 대소문자 무시)
 function save(){try{localStorage.setItem(mkey(UID),MODE);localStorage.setItem(key(UID),n);localStorage.setItem('fp_last',UID)}catch(e){}}
 function del(){try{localStorage.removeItem(key(UID))}catch(e){}}
-function chk(){$('#menu').scrollTop=0;const u=$('#uid').value.trim(),s=u?load(u):null;$('#ct').style.display=s===null?'none':'block';if(s!==null)$('#ct').textContent=`이어하기 (${s+1}일차${gm(u)?' · 공포':''})`;$('#ng').disabled=!u;$('#ng').style.opacity=u?1:.4}
+const ckey=u=>'fpc_'+u.toLowerCase(),cleared=u=>{try{return !!u&&localStorage.getItem(ckey(u))=='1'}catch(e){return false}};let EP=1;
+function setEp(e){EP=e;$('#menu').classList.toggle('e2',e==2);$('#e1').classList.toggle('sel',e==1);$('#e2').classList.toggle('sel',e==2);chk()}
+$('#e1').onclick=()=>setEp(1);$('#e2').onclick=()=>setEp(2);
+$('#ng2').onclick=()=>{const u=$('#uid').value.trim();if(!cleared(u))return;toast('2편은 준비 중이에요.',2000)};
+function chk(){$('#menu').scrollTop=0;const u=$('#uid').value.trim(),s=u?load(u):null,ok=cleared(u);$('#e2').textContent=ok?'2편':'2편 🔒';$('#lk').innerHTML=ok?'':(u?'🔒 1편을 끝까지 깨야 열려요':'🔒 아이디를 입력하세요<br>1편을 끝까지 깨야 열려요');$('#ng2').style.display=ok?'block':'none';$('#ct').style.display=s===null?'none':'block';if(s!==null)$('#ct').textContent=`이어하기 (${s+1}일차${gm(u)?' · 공포':''})`;$('#ng').disabled=!u;$('#ng').style.opacity=u?1:.4}
 $('#uid').oninput=chk;
 function setMode(m){MODE=m;$('#m0').classList.toggle('sel',!m);$('#m1').classList.toggle('sel',!!m);$('#mdesc').textContent=m?'공포 모드 — 훨씬 어둡다. 액자 속 얼굴이 변하고, 귀신이 더 빠르고, 전지가 빨리 닳는다.':'보통 모드 — 기본 난이도.'}
 $('#m0').onclick=()=>setMode(0);$('#m1').onclick=()=>setMode(1);setMode(0);
