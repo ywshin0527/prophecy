@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>미로 탈출 – 빌런의 추격</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#000;overflow:hidden;color:#eee6de;font-family:'Nanum Myeongjo','Noto Serif KR','Apple SD Gothic Neo',serif;touch-action:none;user-select:none}
+#gl{position:fixed;inset:0}#gl canvas{display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.85) 100%)}
+#red{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(120,0,0,0) 30%,rgba(190,0,0,.9) 100%);opacity:0}
+#blue{position:fixed;inset:0;pointer-events:none;background:rgba(40,80,200,.25);opacity:0}
+#fade{position:fixed;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity .5s;z-index:15}
+#hud{position:fixed;left:14px;top:calc(10px + env(safe-area-inset-top,0px));z-index:7;font-size:15px;line-height:1.65;text-shadow:0 1px 6px #000;pointer-events:none;display:none}
+#warn{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:7;font-size:17px;letter-spacing:.12em;color:#ff5a4a;text-shadow:0 0 12px #f00;opacity:0;transition:opacity .3s;pointer-events:none}
+#prompt{position:fixed;left:0;right:0;bottom:22%;text-align:center;z-index:7;font-size:19px;text-shadow:0 0 10px #000,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast{position:fixed;left:0;right:0;top:20%;text-align:center;z-index:9;font-size:clamp(18px,4.6vw,26px);line-height:1.6;padding:0 24px;text-shadow:0 0 12px #000,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .4s}
+#map{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);width:min(232px,42vw);height:min(232px,42vw);display:none}
+#joy{position:fixed;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);border-radius:50%;display:none;z-index:7;pointer-events:none}
+#joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.5)}
+#act{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:8;display:none;flex-direction:column;gap:10px;align-items:flex-end}
+.btn{font-family:inherit;color:#eee6de;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.55);padding:13px 26px;font-size:18px;letter-spacing:.1em;cursor:pointer;touch-action:manipulation}
+.btn:hover:not(:disabled){background:rgba(110,10,20,.7)}.btn:disabled{opacity:.85;cursor:default}.hk{margin-left:8px;font-size:12px;opacity:.65;border:1px solid rgba(255,255,255,.5);padding:0 6px;border-radius:4px;vertical-align:2px}
+body.tc .hk{display:none}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;z-index:20;overflow-y:auto}
+#menu{display:flex;background:radial-gradient(ellipse at 50% 35%,#2a0a10,#050204 70%);z-index:25}
+#menu h1{margin:0;font-size:clamp(28px,8vw,56px);letter-spacing:.12em;line-height:1.2;text-shadow:0 0 30px rgba(196,20,28,.6)}
+#menu small,#end small{opacity:.75;line-height:1.8;max-width:460px}
+#quiz{background:rgba(0,0,0,.82);z-index:22}
+.card{width:min(560px,94vw);background:rgba(12,10,16,.96);border:1px solid rgba(255,255,255,.35);padding:22px 20px;box-shadow:0 0 40px rgba(120,20,40,.5)}
+#qs{display:inline-block;padding:2px 12px;border:1px solid #ff8a8a;color:#ff9a9a;letter-spacing:.2em;font-size:14px}
+#qq{margin:14px 0 16px;font-size:clamp(18px,4.6vw,24px);line-height:1.6;font-weight:600}
+#qo{display:flex;flex-direction:column;gap:9px}
+#qo .btn{text-align:left;padding:12px 16px;font-size:clamp(16px,4vw,20px);letter-spacing:.02em}
+#qr{margin-top:14px;font-size:16px;line-height:1.7;min-height:1px}
+.ok{color:#8affb0}.no{color:#ff8a8a}
+#ovl{background:rgba(0,0,0,.78);z-index:21}
+#end{background:radial-gradient(ellipse at 50% 35%,#101a3a,#030308 70%);z-index:26}
+#end h2{margin:0;font-size:clamp(26px,7vw,44px);letter-spacing:.1em}
+.star{font-size:44px;color:#ffd24a;letter-spacing:.2em}
+</style>
+</head>
+<body>
+<div id="gl"></div><div id="blue"></div><div id="vig"></div><div id="red"></div><div id="fade"></div>
+<div id="hud"></div><div id="warn">빌런이 가까이 있다!</div><div id="prompt"></div><div id="toast"></div>
+<canvas id="map" width="232" height="232"></canvas>
+<div id="joy"><i></i></div>
+<div id="act"><button class="btn" id="bE" style="display:none"><span class="lb">상호작용</span><span class="hk">E</span></button><button class="btn" id="bM">지도<span class="hk">M</span></button><button class="btn" id="bQ">손전등<span class="hk">Q</span></button></div>
+<div id="quiz" class="ov"><div class="card"><span id="qs"></span><div id="qq"></div><div id="qo"></div><div id="qr"></div><button class="btn" id="qc" style="display:none;margin-top:14px">계속</button></div></div>
+<div id="ovl" class="ov"><h2 id="ot" style="margin:0;font-size:30px;letter-spacing:.1em"></h2><p id="op" style="margin:0;font-size:18px;line-height:1.8;max-width:420px"></p><button class="btn" id="ob">다시 시도</button></div>
+<div id="end" class="ov"><h2>탈출 성공!</h2><div class="star" id="stars"></div><div id="stat" style="font-size:19px;line-height:1.9"></div><small id="best"></small><button class="btn" id="again">다시 하기</button></div>
+<div id="menu" class="ov"><h1>미로 탈출<br><span style="font-size:.55em;letter-spacing:.2em">빌런의 추격</span></h1>
+<small>어둠 속 미로에서 빌런에게 쫓기며 출구를 찾아라.<br>길을 막은 <b>문제 문</b> 8개(국어·수학·사회·과학, 5학년 과정)를 풀어야 지나갈 수 있어요.<br>가시, 구덩이, 경보 함정을 조심하세요. 문제를 푸는 동안에는 시간이 멈춰요.</small>
+<small id="how"></small>
+<button class="btn" id="start">게임 시작</button><small id="bestm"></small></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const MAZE={"W": 27, "rows": ["###########################", "#       #     #     #    E#", "# ##### # ### # ### ##### #", "# #   # #   #   # #   #   #", "# # # # # # ### # ### # ###", "#   # #   #         # #   #", "# ### ##### # ####### # # #", "#   #   #   #   #     #   #", "##### # # ##### # ####### #", "#   # # #   #   # #     # #", "# # # # ### # # # # # # # #", "# # #     # # # # # # # # #", "# # ### # ### ### # # # # #", "# #   # #   #     # # # # #", "# ### ##### # ####### # # #", "#   #   #   #         # # #", "### # # # # ### ####### # #", "#   #   #   #         # # #", "# ### ### # # ####### # # #", "# #         # #       # # #", "# ############# ##### # # #", "#     #         #     # # #", "# ### ### ####### ### # # #", "#   # #   #   #   #   #   #", "##### # ### # ##### # ### #", "#S    #     #       #     #", "###########################"], "S": [25, 1], "E": [1, 25], "G": [[17, 3], [13, 5], [13, 10], [4, 3], [5, 8], [14, 13], [22, 25], [15, 25]], "spikes": [[9, 2], [21, 2], [8, 25], [1, 2], [9, 13], [19, 8], [8, 7], [17, 16], [20, 21]], "pits": [[17, 23], [23, 9], [12, 23], [13, 16], [24, 13], [1, 21], [1, 15], [9, 10], [18, 13], [19, 18], [9, 17], [23, 19], [17, 7], [9, 5], [25, 22], [5, 23], [1, 7]], "alarms": [[15, 1], [11, 7], [3, 17], [16, 11], [5, 11], [21, 7], [25, 16]], "path": [[25, 1], [25, 2], [25, 3], [25, 4], [25, 5], [24, 5], [23, 5], [22, 5], [21, 5], [21, 4], [21, 3], [21, 2], [21, 1], [20, 1], [19, 1], [18, 1], [17, 1], [17, 2], [17, 3], [16, 3], [15, 3], [15, 2], [15, 1], [14, 1], [13, 1], [12, 1], [11, 1], [10, 1], [9, 1], [9, 2], [9, 3], [10, 3], [11, 3], [12, 3], [13, 3], [13, 4], [13, 5], [14, 5], [15, 5], [16, 5], [17, 5], [18, 5], [19, 5], [19, 6], [19, 7], [19, 8], [19, 9], [18, 9], [17, 9], [16, 9], [15, 9], [15, 10], [15, 11], [14, 11], [13, 11], [13, 10], [13, 9], [12, 9], [11, 9], [11, 8], [11, 7], [10, 7], [9, 7], [8, 7], [7, 7], [7, 6], [7, 5], [6, 5], [5, 5], [4, 5], [3, 5], [3, 4], [3, 3], [4, 3], [5, 3], [5, 2], [5, 1], [4, 1], [3, 1], [2, 1], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [5, 8], [5, 9], [4, 9], [3, 9], [3, 10], [3, 11], [4, 11], [5, 11], [5, 12], [5, 13], [6, 13], [7, 13], [7, 14], [7, 15], [8, 15], [9, 15], [9, 14], [9, 13], [10, 13], [11, 13], [12, 13], [13, 13], [14, 13], [15, 13], [15, 14], [15, 15], [16, 15], [17, 15], [17, 16], [17, 17], [17, 18], [17, 19], [17, 20], [17, 21], [18, 21], [19, 21], [20, 21], [21, 21], [22, 21], [23, 21], [24, 21], [25, 21], [25, 22], [25, 23], [25, 24], [25, 25], [24, 25], [23, 25], [22, 25], [21, 25], [20, 25], [19, 25], [18, 25], [17, 25], [16, 25], [15, 25], [14, 25], [13, 25], [12, 25], [11, 25], [10, 25], [9, 25], [8, 25], [7, 25], [6, 25], [5, 25], [5, 24], [5, 23], [4, 23], [3, 23], [3, 24], [3, 25], [2, 25], [1, 25]]};
+const QS=[
+["수학","12와 18의 최대공약수는?",["6","3","9","36"],"12=2×2×3, 18=2×3×3 이므로 공통인 2×3=6 이에요."],
+["수학","4와 6의 최소공배수는?",["12","24","2","10"],"4의 배수 4,8,12 / 6의 배수 6,12 → 처음 만나는 12예요."],
+["수학","3/4 + 1/6 의 값은?",["11/12","4/10","5/6","3/8"],"통분하면 9/12 + 2/12 = 11/12 예요."],
+["수학","5/6 − 1/3 의 값은?",["1/2","4/3","2/3","1/3"],"1/3 = 2/6 이므로 5/6 − 2/6 = 3/6 = 1/2 예요."],
+["수학","가로 8cm, 세로 5cm인 직사각형의 넓이는?",["40cm²","26cm²","13cm²","80cm²"],"직사각형의 넓이 = 가로 × 세로 = 8 × 5 = 40 이에요."],
+["수학","한 변이 6cm인 정사각형의 둘레는?",["24cm","12cm","36cm","48cm"],"정사각형은 네 변의 길이가 같아서 6 × 4 = 24 예요."],
+["수학","밑변 10cm, 높이 6cm인 삼각형의 넓이는?",["30cm²","60cm²","16cm²","15cm²"],"삼각형의 넓이 = 밑변 × 높이 ÷ 2 = 10 × 6 ÷ 2 = 30 이에요."],
+["수학","24 ÷ 4 + 3 × 2 의 값은?",["12","18","9","30"],"나눗셈·곱셈을 먼저 계산해요. 6 + 6 = 12."],
+["수학","3 + 4 × 5 − 2 의 값은?",["21","33","25","15"],"곱셈을 먼저 계산해요. 4×5=20 이므로 3+20−2 = 21."],
+["수학","5 × (2 + 3) − 4 의 값은?",["21","26","11","13"],"괄호 안을 먼저 계산해요. 5×5=25, 25−4 = 21."],
+["수학","3256을 백의 자리까지 올림하면?",["3300","3200","3260","4000"],"백의 자리 아래에 수가 있으면 올려서 3300 이 돼요."],
+["수학","4.67을 소수 첫째 자리까지 반올림하면?",["4.7","4.6","4.67","5"],"소수 둘째 자리가 7(5 이상)이므로 올려서 4.7 이에요."],
+["수학","7845를 십의 자리까지 버림하면?",["7840","7850","7800","7845"],"십의 자리 아래(일의 자리 5)를 버리면 7840 이에요."],
+["수학","1/2 × 3/4 의 값은?",["3/8","4/6","5/4","3/6"],"분자끼리 1×3=3, 분모끼리 2×4=8 → 3/8 이에요."],
+["수학","0.3 × 0.4 의 값은?",["0.12","1.2","0.7","0.012"],"3×4=12 이고 소수점 아래가 두 자리이므로 0.12 예요."],
+["수학","70, 80, 90, 100 의 평균은?",["85","90","80","340"],"합 340 ÷ 4 = 85 예요."],
+["수학","직육면체의 모서리는 모두 몇 개일까요?",["12개","8개","6개","10개"],"직육면체는 면 6개, 모서리 12개, 꼭짓점 8개예요."],
+["수학","규칙을 찾아 □에 알맞은 수는?  3, 6, 9, 12, □",["15","14","16","18"],"3씩 커지는 규칙이에요. 12 + 3 = 15."],
+["수학","12의 약수는 모두 몇 개일까요?",["6개","4개","5개","12개"],"1, 2, 3, 4, 6, 12 → 6개예요."],
+["수학","18/24 를 기약분수로 나타내면?",["3/4","9/12","6/8","2/3"],"분자와 분모를 6으로 약분하면 3/4 예요. 9/12, 6/8 은 더 약분할 수 있어요."],
+["수학","정사각형의 대칭축은 모두 몇 개일까요?",["4개","2개","1개","8개"],"가로·세로 2개와 대각선 2개, 모두 4개예요."],
+["수학","동전 한 개를 던질 때 그림 면이 나올 가능성은?",["반반이다","불가능하다","확실하다","거의 없다"],"그림 면과 숫자 면이 나올 가능성은 같아서 '반반'이에요."],
+["수학","1.5 + 2.75 의 값은?",["4.25","3.25","4.35","3.75"],"소수점 자리를 맞춰 더하면 1.50 + 2.75 = 4.25 예요."],
+["수학","길이가 16cm인 철사로 정사각형을 한 개 만들면 한 변의 길이는?",["4cm","8cm","16cm","2cm"],"둘레가 16cm 이고 네 변이 같으니 16 ÷ 4 = 4cm 예요."],
+["사회","우리나라 최초의 국가는?",["고조선","고구려","백제","신라"],"단군왕검이 세운 고조선이 우리나라 최초의 나라예요."],
+["사회","고조선을 세운 사람은?",["단군왕검","주몽","온조","박혁거세"],"단군왕검이 고조선을 세웠다고 전해져요."],
+["사회","고구려를 세운 사람은?",["주몽(동명성왕)","온조","박혁거세","왕건"],"온조는 백제, 박혁거세는 신라, 왕건은 고려를 세웠어요."],
+["사회","백제를 세운 사람은?",["온조","주몽","박혁거세","대조영"],"온조가 백제를 세웠어요."],
+["사회","고구려의 영토를 크게 넓힌 왕은?",["광개토대왕","세종대왕","선덕여왕","정조"],"광개토대왕은 고구려의 영토를 크게 넓혔어요."],
+["사회","신라의 삼국 통일에 큰 공을 세운 장군은?",["김유신","이순신","을지문덕","강감찬"],"김유신 장군이 김춘추와 함께 삼국 통일에 큰 공을 세웠어요."],
+["사회","발해를 세운 사람은?",["대조영","왕건","이성계","김유신"],"고구려 사람 대조영이 발해를 세웠어요."],
+["사회","918년에 고려를 세운 사람은?",["왕건","이성계","대조영","주몽"],"왕건이 918년에 고려를 세웠어요."],
+["사회","몽골의 침입 때 부처님의 힘으로 나라를 지키려고 만든 것은?",["팔만대장경","훈민정음","측우기","대동여지도"],"고려 사람들은 팔만대장경을 만들며 나라를 지키려 했어요."],
+["사회","세계에서 가장 오래된 금속 활자 인쇄본은?",["직지심체요절","훈민정음","팔만대장경","동의보감"],"고려 시대에 만든 직지심체요절이에요."],
+["사회","훈민정음(한글)을 만든 왕은?",["세종대왕","태조","정조","영조"],"세종대왕이 백성을 위해 훈민정음을 만들었어요."],
+["사회","임진왜란 때 거북선을 앞세워 활약한 장군은?",["이순신","권율","김유신","강감찬"],"이순신 장군은 한산도 대첩 등에서 큰 승리를 거두었어요."],
+["사회","수원 화성을 쌓은 왕은?",["정조","세종대왕","태종","광해군"],"정조 때 정약용이 만든 거중기 등을 이용해 화성을 쌓았어요."],
+["사회","대동여지도를 만든 사람은?",["김정호","정약용","허준","장영실"],"김정호가 우리나라 지도 '대동여지도'를 만들었어요."],
+["사회","1919년 전국에서 일어난 독립 만세 운동은?",["3·1 운동","6·25 전쟁","4·19 혁명","동학 농민 운동"],"1919년 3월 1일에 시작된 독립 만세 운동이에요."],
+["사회","우리나라가 일본으로부터 광복을 맞은 해는?",["1945년","1919년","1950년","1910년"],"1945년 8월 15일에 광복을 맞았어요."],
+["사회","6·25 전쟁이 일어난 해는?",["1950년","1945년","1919년","1960년"],"6·25 전쟁은 1950년에 일어났어요."],
+["사회","우리나라 영토의 가장 동쪽 끝에 있는 섬은?",["독도","울릉도","제주도","강화도"],"독도는 우리나라 영토의 가장 동쪽에 있는 섬이에요."],
+["사회","우리나라에서 가장 큰 섬은?",["제주도","독도","강화도","거제도"],"제주도가 우리나라에서 가장 큰 섬이에요."],
+["사회","비의 양을 재는 조선 시대의 기구는?",["측우기","앙부일구","자격루","혼천의"],"측우기는 비가 내린 양을 재는 기구예요."],
+["사회","사람이라면 누구나 태어날 때부터 가지는 기본적인 권리는?",["인권","투표권","저작권","소유권"],"인간으로서 당연히 누리는 권리를 인권이라고 해요."],
+["사회","조선을 세운 사람은?",["이성계","왕건","대조영","주몽"],"이성계가 1392년에 조선을 세웠어요."],
+["사회","안중근 의사가 한 일은?",["이토 히로부미를 처단했다","3·1 운동을 이끌었다","한글을 만들었다","거북선을 만들었다"],"안중근 의사는 1909년 하얼빈에서 이토 히로부미를 처단했어요."],
+["사회","통일 신라 때 만들어진 대표적인 절과 석굴은?",["불국사와 석굴암","해인사와 장경판전","수원 화성","경복궁"],"불국사와 석굴암은 통일 신라 시대의 문화유산이에요."],
+["과학","태양에서 가장 가까운 행성은?",["수성","금성","지구","화성"],"수성이 태양에서 가장 가까워요."],
+["과학","태양계에서 가장 큰 행성은?",["목성","토성","지구","해왕성"],"목성이 태양계에서 가장 큰 행성이에요."],
+["과학","설탕이 물에 녹을 때 설탕을 무엇이라고 할까요?",["용질","용매","용액","혼합물"],"녹는 물질은 용질, 녹이는 물질은 용매, 섞여 만들어진 것은 용액이에요."],
+["과학","끓는 주전자 속 물에서 열이 위아래로 이동하는 방법은?",["대류","전도","복사","증발"],"액체나 기체에서는 대류로 열이 이동해요."],
+["과학","식물이 빛을 이용해 양분을 만드는 과정은?",["광합성","호흡","증산 작용","발아"],"잎에서 빛, 물, 이산화 탄소로 양분을 만드는 과정이 광합성이에요."],
+["과학","식물의 뿌리가 하는 일은?",["물을 흡수하고 몸을 지탱한다","광합성을 한다","씨앗을 만든다","꽃가루를 옮긴다"],"뿌리는 물을 빨아들이고 식물을 지탱해요."],
+["과학","수증기가 차가워져 물방울로 변하는 현상은?",["응결","증발","융해","승화"],"이슬이나 구름이 생기는 것이 응결이에요."],
+["과학","120m를 20초 동안 달린 사람의 속력은?",["초속 6m","초속 100m","초속 2400m","초속 0.6m"],"속력 = 거리 ÷ 시간 = 120 ÷ 20 = 6 (초속 6m)."],
+["과학","식초는 어떤 성질의 용액일까요?",["산성","염기성","중성","알 수 없다"],"식초는 산성 용액이에요."],
+["과학","푸른색 리트머스 종이를 붉게 변하게 하는 용액은?",["산성 용액","염기성 용액","중성 용액","증류수"],"산성 용액은 푸른색 리트머스 종이를 붉게 변하게 해요."],
+["과학","생태계에서 죽은 생물을 분해하는 생물은?",["곰팡이·세균","식물","초식 동물","육식 동물"],"곰팡이와 세균 같은 분해자가 죽은 생물을 분해해요."],
+["과학","낮과 밤이 생기는 까닭은?",["지구가 자전하기 때문","지구가 공전하기 때문","달이 지구를 돌기 때문","태양이 지구를 돌기 때문"],"지구가 하루에 한 바퀴씩 자전해서 낮과 밤이 생겨요."],
+["과학","북쪽 방향을 알려주는 별은?",["북극성","샛별","시리우스","견우성"],"북극성은 항상 북쪽 하늘에 보여서 방향을 찾는 데 쓰여요."],
+["과학","식물의 줄기가 하는 일은?",["물과 양분이 이동하는 통로가 된다","양분을 만든다","씨를 만든다","빛을 흡수한다"],"줄기는 물과 양분이 이동하는 통로이고 식물을 지탱해요."],
+["국어","“낮말은 새가 듣고 밤말은 □가 듣는다”에서 □에 알맞은 말은?",["쥐","고양이","개","소"],"말조심하라는 뜻의 속담이에요."],
+["국어","“티끌 모아 □”에서 □에 알맞은 말은?",["태산","바다","보물","부자"],"작은 것도 모이면 큰 것이 된다는 뜻이에요."],
+["국어","“원숭이도 □에서 떨어진다”에서 □에 알맞은 말은?",["나무","절벽","산","지붕"],"아무리 잘하는 사람도 실수할 때가 있다는 뜻이에요."],
+["국어","맞춤법에 맞는 낱말은?",["며칠","몇 일","메칠","며질"],"'며칠'이 맞는 표현이에요."],
+["국어","알맞은 말을 고르세요.  비가 오지 □았다.",["않","안","앉","안은"],"'아니하였다'의 준말이므로 '않았다'가 맞아요."],
+["국어","알맞은 말을 고르세요.  지금 집에 가도 □.",["돼","되","됴","되요"],"'돼'는 '되어'의 준말이에요. '가도 되어' → '가도 돼'."],
+["국어","“발이 넓다”의 뜻은?",["아는 사람이 많다","발이 크다","잘 걷는다","키가 크다"],"사귀어 아는 사람이 많다는 뜻의 관용 표현이에요."],
+["국어","“손이 크다”의 뜻은?",["씀씀이가 후하다","손이 길다","일을 못한다","힘이 세다"],"씀씀이가 후하고 크다는 뜻이에요."],
+["국어","“입이 무겁다”의 뜻은?",["비밀을 잘 지킨다","말이 많다","음식을 적게 먹는다","목소리가 작다"],"말이 적고 비밀을 잘 지킨다는 뜻이에요."],
+["국어","어른께 “밥”을 높여 부르는 말은?",["진지","식사거리","음식","먹이"],"'밥'의 높임말은 '진지'예요."],
+["국어","순우리말 “미리내”가 뜻하는 것은?",["은하수","무지개","시냇물","번개"],"미리내는 은하수를 뜻하는 순우리말이에요."],
+["국어","순우리말 “윤슬”의 뜻은?",["햇빛이나 달빛에 반짝이는 잔물결","큰 파도","눈송이","소나기"],"윤슬은 햇빛이나 달빛에 반짝이는 잔물결이에요."],
+["국어","“일석이조”의 뜻은?",["한 가지 일로 두 가지 이득을 얻는다","돌을 두 번 던진다","새를 두 마리 키운다","일을 두 번 한다"],"한 가지 일로 두 가지 이익을 얻는다는 뜻이에요."],
+["국어","“넉넉하다”와 뜻이 반대인 낱말은?",["부족하다","풍족하다","푸짐하다","충분하다"],"넉넉하다의 반대말은 부족하다예요."]
+];
+/* ===== 기본 ===== */
+const $=s=>document.querySelector(s),T=THREE,TS=3,WH=3.4,R=MAZE.rows,H=R.length,WD=R[0].length;
+const IS_TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;if(IS_TOUCH)document.body.classList.add('tc');
+$('#how').innerHTML=IS_TOUCH?'왼쪽 아래 조이스틱: 이동 · 화면 드래그: 시선<br>오른쪽 버튼: 상호작용 · 지도 · 손전등':'WASD 이동 · 마우스 드래그 시선<br>E 상호작용(문 열기) · M 지도 · Q 손전등';
+const rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const wall=(r,c)=>r<0||c<0||r>=H||c>=WD||R[r][c]=='#';
+const gAt=new Map();MAZE.G.forEach((p,i)=>gAt.set(p[0]*WD+p[1],i));
+const SEQ=['국어','수학','사회','과학','사회','수학','과학','사회'];
+/* ===== 오디오 ===== */
+let AC=null,NB=null;function aud(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){}}
+function tone(f,to,dur,v,ty='sine'){try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+dur);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.05)}catch(e){}}
+function nz(f,q,dur,v,to=0,ty='bandpass'){try{const t=AC.currentTime,s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;b.type=ty;b.frequency.setValueAtTime(f,t);if(to)b.frequency.linearRampToValueAtTime(to,t+dur);b.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+dur*.2);g.gain.linearRampToValueAtTime(0,t+dur);s.connect(b);b.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+dur+.05)}catch(e){}}
+const sfx={step:()=>nz(300,.7,.16,.06,110,'lowpass'),beat:v=>{tone(70,35,.18,v);setTimeout(()=>tone(58,30,.22,v*.7),190)},ok:()=>{tone(660,990,.25,.12);setTimeout(()=>tone(880,1320,.3,.12),140)},bad:()=>tone(200,90,.5,.15,'sawtooth'),
+ spike:()=>{nz(2600,2,.25,.35);tone(120,50,.3,.25,'square')},fall:()=>tone(500,60,1,.2,'triangle'),bell:()=>{[1,2.76,5.4].forEach((m,k)=>tone(620*m,300*m,1.6/(k+1),.14/(k+1)))},open:()=>{nz(200,2,1.2,.3,90,'lowpass');tone(110,70,1,.15,'square')},scream:()=>{nz(1200,6,1,.35,2800);tone(300,700,.8,.12,'sawtooth')},die:()=>{tone(90,25,.9,.5,'sawtooth');nz(900,1,.5,.4)}};
+/* ===== 3D 장면 ===== */
+const SC=new T.Scene(),CAM=new T.PerspectiveCamera(70,1,.05,80);SC.add(CAM);
+let RN=null;function initGL(){if(RN)return;RN=new T.WebGLRenderer({antialias:true});RN.setPixelRatio(Math.min(devicePixelRatio,2));$('#gl').appendChild(RN.domElement);rs();addEventListener('resize',rs)}
+function rs(){RN.setSize(innerWidth,innerHeight);CAM.aspect=innerWidth/innerHeight;CAM.fov=CAM.aspect<1?78:68;CAM.updateProjectionMatrix()}
+SC.background=new T.Color(0x030306);SC.fog=new T.FogExp2(0x030306,.085);
+const AMB=new T.AmbientLight(0x303a5a,.5),SPOT=new T.SpotLight(0xe8eeff,2.6,18,.45,.6),HL=new T.PointLight(0x6a7ab0,.35,6),TL=[0,1,2].map(()=>new T.PointLight(0xff8a40,1,8));
+SPOT.position.set(0,0,0);SPOT.target.position.set(0,0,-1);CAM.add(SPOT,SPOT.target,HL);SC.add(AMB,...TL);
+function tex(w,h,fn,rep=[1,1]){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=4;return t}
+const stone=(base,rg)=>tex(128,128,(x,w,h)=>{x.fillStyle='#06080c';x.fillRect(0,0,w,h);for(let r=0;r<4;r++){const y=r*32,off=r%2?32:0;for(let c=-1;c<3;c++){const v=base+Math.random()*rg|0;x.fillStyle=`rgb(${v},${v+3},${v+11})`;x.fillRect(c*64+off+2,y+2,60,28)}}for(let i=0;i<420;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.35})`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*3)}for(let i=0;i<5;i++){x.fillStyle=`rgba(20,${50+Math.random()*30|0},30,.18)`;x.beginPath();x.arc(Math.random()*w,Math.random()*h,6+Math.random()*10,0,7);x.fill()}});
+const GS={};function glow(k,col,s){if(!GS[k]){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,col+'1)');g.addColorStop(.35,col+'.4)');g.addColorStop(1,col+'0)');x.fillStyle=g;x.fillRect(0,0,64,64);GS[k]=new T.CanvasTexture(c)}const sp=new T.Sprite(new T.SpriteMaterial({map:GS[k],transparent:true,depthWrite:false,fog:false}));sp.scale.set(s,s,1);return sp}
+const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o));
+let LV=null; // 레벨 오브젝트
+function buildLevel(){
+ if(LV){SC.remove(LV.g)}
+ const g=new T.Group();SC.add(g);const L={g,gates:[],spikes:[],pits:[],alarms:[],torches:[],E:null};
+ const W=WD*TS,Hh=H*TS,cx=(WD-1)*TS/2,cz=(H-1)*TS/2;
+ const fl=new T.Mesh(new T.PlaneGeometry(W,Hh),new T.MeshStandardMaterial({map:stone(24,16),roughness:.95}));fl.material.map.repeat.set(WD,H);fl.rotation.x=-Math.PI/2;fl.position.set(cx,0,cz);g.add(fl);
+ const ce=new T.Mesh(new T.PlaneGeometry(W,Hh),new T.MeshStandardMaterial({map:stone(14,10),color:0x777777,roughness:1}));ce.material.map.repeat.set(WD,H);ce.rotation.x=Math.PI/2;ce.position.set(cx,WH,cz);g.add(ce);
+ const ws=[];for(let r=0;r<H;r++)for(let c=0;c<WD;c++)if(wall(r,c)){let v=false;for(let dr=-1;dr<=1&&!v;dr++)for(let dc=-1;dc<=1;dc++)if(!wall(r+dr,c+dc)){v=true;break}if(v)ws.push([r,c])}
+ const wm=new T.MeshStandardMaterial({map:stone(36,24),roughness:.9}),im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),wm,ws.length),m4=new T.Matrix4();ws.forEach((p,i)=>{m4.makeScale(TS,WH,TS);m4.setPosition(p[1]*TS,WH/2,p[0]*TS);im.setMatrixAt(i,m4)});g.add(im);
+ /* 횃불 */
+ const rng=(()=>{let a=1234567;return()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296}})();
+ ws.forEach(p=>{[[0,1],[0,-1],[1,0],[-1,0]].forEach(d=>{const r=p[0]+d[0],c=p[1]+d[1];if(!wall(r,c)&&rng()<.07){const s=glow('fire','rgba(255,150,40,',.9);const px=c*TS-d[1]*(TS/2-.12)*1,pz=r*TS-d[0]*(TS/2-.12)*1;s.position.set(px,2.1,pz);g.add(s);L.torches.push({x:px,z:pz,s,ph:rng()*6})}})});
+ /* 문제 문 */
+ MAZE.G.forEach((p,i)=>{const r=p[0],c=p[1],horiz=!wall(r,c-1)&&!wall(r,c+1),gt=new T.Group();gt.position.set(c*TS,0,r*TS);if(horiz)gt.rotation.y=Math.PI/2;g.add(gt);
+  const dm=mat(0x1a1410,{metalness:.5,roughness:.6}),B=(w,h,d,x,y,z,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);gt.add(o);return o};
+  B(.4,WH,.5,-TS/2+.2,WH/2,0,dm);B(.4,WH,.5,TS/2-.2,WH/2,0,dm);B(TS,.4,.5,0,WH-.2,0,dm);
+  const bars=new T.Group();gt.add(bars);for(let k=0;k<7;k++)B(.1,WH-.4,.1,-1.2+k*.4,(WH-.4)/2,0,mat(0x3a3a44,{metalness:.8,roughness:.4})).parent!=bars&&bars.add(gt.children[gt.children.length-1]);
+  B(2.6,.12,.12,0,1.0,0,mat(0x3a3a44,{metalness:.8})).parent!=bars&&bars.add(gt.children[gt.children.length-1]);
+  const rn=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:tex(64,64,(x,w,h)=>{x.fillStyle='rgba(0,0,0,0)';x.clearRect(0,0,w,h);x.fillStyle='#ff6a6a';x.font='bold 54px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('?',32,34)}),transparent:true,depthWrite:false}));rn.position.set(0,2.5,.1);gt.add(rn);
+  const gl2=glow('gate','rgba(255,70,70,',3.2);gl2.position.set(0,1.6,0);gt.add(gl2);
+  const gate={i,r,c,open:0,t:0,cool:0,q:null,sub:SEQ[i],gt,bars,rn,gl:gl2,x:c*TS,z:r*TS};L.gates.push(gate)});
+ /* 가시 */
+ MAZE.spikes.forEach((p,i)=>{const s=new T.Group();s.position.set(p[1]*TS,0,p[0]*TS);g.add(s);const plate=new T.Mesh(new T.BoxGeometry(2.4,.04,2.4),mat(0x15151a,{metalness:.6}));plate.position.y=.02;s.add(plate);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const sl=new T.Mesh(new T.BoxGeometry(.45,.02,.05),mat(0x050505));sl.position.set(a*.7,.045,b*.7);s.add(sl)}
+  const cones=new T.Group();s.add(cones);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const c=new T.Mesh(new T.ConeGeometry(.13,.8,6),mat(0xb8bcc8,{metalness:.9,roughness:.3}));c.position.set(a*.7,0,b*.7);cones.add(c)}
+  cones.position.y=-.5;L.spikes.push({x:p[1]*TS,z:p[0]*TS,cones,ph:i*.9,h:0,hit:false})});
+ /* 구덩이 (갈라진 바닥) */
+ const pitTex=tex(128,128,(x,w,h)=>{x.clearRect(0,0,w,h);const gr=x.createRadialGradient(64,64,6,64,64,60);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.6,'rgba(8,6,6,.95)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='rgba(120,110,100,.55)';x.lineWidth=2;for(let i=0;i<9;i++){const a=i/9*6.28+Math.random()*.3;x.beginPath();x.moveTo(64+Math.cos(a)*22,64+Math.sin(a)*22);x.lineTo(64+Math.cos(a)*(46+Math.random()*14),64+Math.sin(a)*(46+Math.random()*14));x.stroke()}});
+ MAZE.pits.forEach(p=>{const m=new T.Mesh(new T.PlaneGeometry(2.1,2.1),new T.MeshBasicMaterial({map:pitTex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=rnd(0,6);m.position.set(p[1]*TS,.02,p[0]*TS);g.add(m);L.pits.push({x:p[1]*TS,z:p[0]*TS,m})});
+ /* 경보 */
+ MAZE.alarms.forEach(p=>{const a=new T.Group();a.position.set(p[1]*TS,0,p[0]*TS);g.add(a);const pl=new T.Mesh(new T.CylinderGeometry(.75,.8,.05,20),mat(0x4a0a0a,{emissive:0x3a0000,metalness:.5}));pl.position.y=.03;a.add(pl);const bl=new T.Mesh(new T.SphereGeometry(.16,10,8,0,6.28,0,1.9),mat(0xc8a040,{metalness:.8,roughness:.3}));bl.position.y=.12;a.add(bl);const gl3=glow('al','rgba(255,50,40,',1.6);gl3.position.y=.2;a.add(gl3);L.alarms.push({x:p[1]*TS,z:p[0]*TS,a,used:false,gl:gl3})});
+ /* 출구 */
+ const e=MAZE.E,eg=new T.Group();eg.position.set(e[1]*TS,0,e[0]*TS);g.add(eg);const door=new T.Mesh(new T.PlaneGeometry(2.4,3),new T.MeshBasicMaterial({color:0xcfe4ff}));door.position.set(0,1.5,0);eg.add(door);const eglow=glow('ex','rgba(180,220,255,',9);eglow.position.y=1.6;eg.add(eglow);const epl=new T.PointLight(0xaaccff,1.6,12);epl.position.y=1.6;eg.add(epl);L.E={x:e[1]*TS,z:e[0]*TS,g:eg};
+ LV=L;return L}
+/* ===== 빌런 ===== */
+function mkVillain(){const g=new T.Group(),bm=new T.MeshStandardMaterial({color:0x08080c,roughness:.9}),add=(geo,x,y,z,m=bm)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
+ add(new T.CylinderGeometry(.18,.62,2.0,14),0,1.0,0);add(new T.SphereGeometry(.22,14,12),0,2.15,0).scale.set(1,1.15,1);add(new T.ConeGeometry(.3,.5,12),0,2.4,-.02);
+ [-1,1].forEach(s=>{const a=add(new T.CylinderGeometry(.06,.04,1.1,8),s*.42,1.25,.12);a.rotation.z=s*.15;a.rotation.x=-.5;const eye=add(new T.SphereGeometry(.035,8,6),s*.08,2.18,.19,new T.MeshBasicMaterial({color:0xff2010}))});
+ const gl=glow('vil','rgba(255,40,30,',3.4);gl.position.y=1.5;g.add(gl);g.scale.setScalar(1.08);return g}
+const VM=mkVillain();VM.visible=false;SC.add(VM);
+/* ===== 상태 ===== */
+let flashT=0,state='menu',px=0,pz=0,yaw=0,pit=0,flOn=true,lv=null,gOpen=0,deaths=0,wrong=0,playT=0,cp=null,slowT=0,invul=0,carryMsg=0;
+const V={x:0,z:0,ry:0,on:false,delay:0,spd:2.2,lunge:0,cd:6,rush:0,map:null,mt:0,hist:[]};
+const explored=new Set(),K={},mv={x:0,y:0};let usedQ=new Set();
+function tilePos(r,c){return[c*TS,r*TS]}
+const gate=(r,c)=>{const i=gAt.get(r*WD+c);return i==null?null:LV.gates[i]};
+const solid=(r,c)=>{if(wall(r,c))return true;const g=gate(r,c);return !!(g&&!g.open)};
+function solidAt(x,z){return solid(Math.round(z/TS),Math.round(x/TS))}
+function canStand(x,z){const m=.32;return !(solidAt(x-m,z-m)||solidAt(x+m,z-m)||solidAt(x-m,z+m)||solidAt(x+m,z+m))}
+function bfs(r0,c0){const d=new Int16Array(H*WD).fill(-1);d[r0*WD+c0]=0;const q=[r0*WD+c0];for(let i=0;i<q.length;i++){const p=q[i],r=(p/WD)|0,c=p%WD;for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=r+dr,b=c+dc;if(!solid(a,b)&&d[a*WD+b]<0){d[a*WD+b]=d[p]+1;q.push(a*WD+b)}}}return d}
+const ptile=()=>[Math.round(pz/TS),Math.round(px/TS)];
+function say(t,ms=2600){const e=$('#toast');e.innerHTML=t;e.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>e.style.opacity=0,ms)}
+/* 빌런 배치: 플레이어에서 멀리 */
+function relocate(delay,minD=22,maxD=38){const [r,c]=ptile(),d=bfs(r,c);let cand=[],best=-1,bi=0;for(let i=0;i<d.length;i++){if(d[i]>best){best=d[i];bi=i}if(d[i]>=minD&&d[i]<=maxD)cand.push(i)}
+ const i=cand.length?cand[Math.floor(Math.random()*cand.length)]:bi;V.x=(i%WD)*TS;V.z=((i/WD)|0)*TS;V.on=false;V.delay=delay;V.lunge=0;V.cd=6;V.rush=0;V.hist=[];VM.visible=false}
+function villainSpeed(){return Math.min(3.0,2.15+gOpen*.09+wrong*.06)}
+/* ===== 퀴즈 ===== */
+let curG=null,curQ=null;
+function pickQ(sub){const pool=[];QS.forEach((q,i)=>{if(q[0]==sub&&!usedQ.has(i))pool.push(i)});const i=pool.length?pool[Math.floor(Math.random()*pool.length)]:(()=>{const a=QS.map((q,k)=>k).filter(k=>QS[k][0]==sub);return a[Math.floor(Math.random()*a.length)]})();usedQ.add(i);return i}
+function openQuiz(g){if(g.cool>0){say(`잠시 후 다시 도전할 수 있어요 (${Math.ceil(g.cool)}초)`,1400);return}
+ curG=g;const qi=pickQ(g.sub),q=QS[qi],ans=q[2][0],opts=q[2].map((t,i)=>({t,ok:i==0}));for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+ curQ={q,opts,ans};state='quiz';rst();$('#prompt').style.opacity=0;
+ $('#qs').textContent=q[0]+' · 문제 문 '+(g.i+1)+'/8';$('#qq').textContent=q[1];$('#qr').innerHTML='';$('#qc').style.display='none';
+ const box=$('#qo');box.innerHTML='';opts.forEach((o,i)=>{const b=document.createElement('button');b.className='btn';b.innerHTML=`<b>${i+1}</b>&nbsp; ${o.t}`;b.onclick=()=>answer(i);box.appendChild(b)});$('#quiz').style.display='flex'}
+function answer(i){if(!curQ||curQ.done)return;curQ.done=1;const o=curQ.opts[i],btns=[...$('#qo').children];btns.forEach((b,k)=>{b.disabled=true;if(curQ.opts[k].ok)b.style.borderColor='#8affb0'});
+ if(o.ok){btns[i].style.background='rgba(20,110,50,.7)';sfx.ok();$('#qr').innerHTML=`<span class="ok"><b>정답!</b></span> ${curQ.q[3]}`;$('#qc').textContent='문 열기';curQ.good=1}
+ else{btns[i].style.background='rgba(130,20,30,.7)';sfx.bad();wrong++;$('#qr').innerHTML=`<span class="no"><b>오답!</b></span> 정답은 <b>${curQ.ans}</b> 이에요.<br>${curQ.q[3]}<br><small>빌런이 더 빨라졌어요. 문은 잠시 후 다른 문제로 다시 도전할 수 있어요.</small>`;$('#qc').textContent='계속'}
+ $('#qc').style.display='inline-block'}
+$('#qc').onclick=()=>{const g=curG,good=curQ&&curQ.good;$('#quiz').style.display='none';curQ=null;state='play';if(good)openGate(g);else g.cool=5};
+function openGate(g){g.open=1;gOpen++;sfx.open();const p=MAZE.path,idx=p.findIndex(q=>q[0]==g.r&&q[1]==g.c),nx=p[Math.min(p.length-1,idx+1)];cp=tilePos(nx[0],nx[1]);
+ say(`문이 열렸다! (${gOpen}/8)<br><small>체크포인트가 저장됐어요</small>`,2600);relocate(14);setTimeout(()=>{if(state=='play')say('…어둠 속에서 무언가 깨어난다.',2400)},3200)}
+/* ===== 사망 / 함정 ===== */
+function respawn(title,msg){state='dead';rst();sfx.die();$('#red').style.opacity=1;$('#ot').textContent=title;$('#op').innerHTML=msg+'<br>체크포인트에서 다시 시작해요.';$('#ovl').style.display='flex'}
+$('#ob').onclick=()=>{$('#ovl').style.display='none';$('#red').style.opacity=0;px=cp[0];pz=cp[1];invul=3;slowT=0;state='play';$('#fade').style.opacity=0;relocate(10)};
+function die(){if(state!='play')return;deaths++;respawn('붙잡혔다','빌런이 당신을 붙잡았다…')}
+function fall(){if(state!='play')return;deaths++;sfx.fall();respawn('구덩이에 빠졌다','바닥이 무너져 아래로 떨어졌다…')}
+/* ===== 시작 / 종료 ===== */
+function startGame(){aud();initGL();$('#menu').style.display='none';$('#end').style.display='none';buildLevel();gOpen=0;deaths=0;wrong=0;playT=0;usedQ=new Set();explored.clear();slowT=0;invul=2;
+ const s=MAZE.S;px=s[1]*TS;pz=s[0]*TS;cp=[px,pz];for(const[dr,dc]of[[0,1],[0,-1],[1,0],[-1,0]])if(!wall(s[0]+dr,s[1]+dc)){yaw=Math.atan2(-dc,-dr);break}pit=0;
+ relocate(22,18,30);state='play';$('#hud').style.display='block';$('#act').style.display='flex';$('#map').style.display='none';if(IS_TOUCH)$('#joy').style.display='block';say('출구를 찾아라.<br><small>어둠 속에서 누군가 깨어나고 있다…</small>',3200)}
+function win(){state='end';rst();const t=playT,m=Math.floor(t/60),s=Math.floor(t%60);let st=3;if(deaths>2||wrong>4)st=2;if(deaths>5||wrong>9)st=1;
+ $('#stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);$('#stat').innerHTML=`걸린 시간 ${m}분 ${String(s).padStart(2,'0')}초<br>붙잡힌 횟수 ${deaths}번 · 틀린 문제 ${wrong}개`;
+ let best=null;try{best=+localStorage.getItem('mz_best')||null;if(!best||t<best){localStorage.setItem('mz_best',Math.round(t));best=Math.round(t);$('#best').textContent='새 최고 기록!'}else $('#best').textContent=`최고 기록 ${Math.floor(best/60)}분 ${String(best%60).padStart(2,'0')}초`}catch(e){}
+ $('#hud').style.display='none';$('#act').style.display='none';$('#joy').style.display='none';$('#prompt').style.opacity=0;$('#end').style.display='flex';VM.visible=false}
+$('#start').onclick=startGame;$('#again').onclick=startGame;
+try{const b=+localStorage.getItem('mz_best');if(b)$('#bestm').textContent=`최고 기록 ${Math.floor(b/60)}분 ${String(b%60).padStart(2,'0')}초`}catch(e){}
+/* ===== 입력 ===== */
+let jid=null,lid=null,lo;const joy=$('#joy');
+function jmove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/50,y=(e.clientY-cy)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}if(l<.12){x=y=0}mv.x=x;mv.y=y;joy.firstChild.style.transform=`translate(${x*38}px,${y*38}px)`}
+const rst=()=>{for(const k in K)K[k]=0;mv.x=mv.y=0;jid=lid=null;joy.firstChild.style.transform=''};
+addEventListener('pointerdown',e=>{if(e.target.closest('button,.ov,#map')||state!='play')return;if(e.pointerType!='mouse'&&e.clientX<innerWidth*.5&&e.clientY>innerHeight*.35&&jid==null){jid=e.pointerId;jmove(e)}else if(lid==null){lid=e.pointerId;lo=[e.clientX,e.clientY]}});
+addEventListener('pointermove',e=>{if(e.pointerId==jid)jmove(e);else if(e.pointerId==lid&&state=='play'){yaw-=(e.clientX-lo[0])*.006;pit=cl(pit-(e.clientY-lo[1])*.005,-1.2,1.2);lo=[e.clientX,e.clientY]}});
+const up=e=>{if(e.pointerId==jid){jid=null;mv.x=mv.y=0;joy.firstChild.style.transform=''}if(e.pointerId==lid)lid=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+const KM={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'u',ArrowDown:'dn',ArrowLeft:'l',ArrowRight:'r'};
+addEventListener('keydown',e=>{if(state=='quiz'){const n=+e.key;if(n>=1&&n<=4&&curQ&&!curQ.done)answer(n-1);else if((e.code=='Enter'||e.code=='Space')&&curQ&&curQ.done)$('#qc').click();return}
+ if(state!='play')return;if(e.code=='KeyE'){e.preventDefault();useE();return}if(e.code=='KeyQ'){toggleFL();return}if(e.code=='KeyM'){toggleMap();return}const k=KM[e.code];if(k){K[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=0});addEventListener('blur',rst);
+function toggleFL(){flOn=!flOn;tone(flOn?800:500,flOn?900:400,.08,.08)}function toggleMap(){const m=$('#map');m.style.display=m.style.display=='block'?'none':'block'}
+$('#bQ').onclick=toggleFL;$('#bM').onclick=toggleMap;$('#bE').onpointerdown=e=>{e.preventDefault();useE()};
+let ACT=null;function useE(){if(state!='play'||!ACT)return;if(ACT.k=='gate')openQuiz(ACT.g)}
+/* ===== 지도 ===== */
+const mc=$('#map'),mx=mc.getContext('2d');
+function drawMap(){if($('#map').style.display!='block')return;const S=mc.width/WD;mx.clearRect(0,0,mc.width,mc.height);const [pr,pc]=ptile();
+ for(let r=0;r<H;r++)for(let c=0;c<WD;c++){const k=r*WD+c;if(!explored.has(k))continue;mx.fillStyle=wall(r,c)?'#3a3f4e':'#14161c';mx.fillRect(c*S,r*S,S+.5,S+.5)}
+ LV.gates.forEach(g=>{if(!explored.has(g.r*WD+g.c))return;mx.fillStyle=g.open?'#4a8a5a':'#e0503a';mx.fillRect(g.c*S,g.r*S,S,S)});
+ const e=MAZE.E;if(explored.has(e[0]*WD+e[1])){mx.fillStyle='#bfe0ff';mx.fillRect(e[1]*S,e[0]*S,S,S)}
+ mx.save();mx.translate(px/TS*S+S/2,pz/TS*S+S/2);mx.rotate(-yaw+Math.PI);mx.fillStyle='#ffd24a';mx.beginPath();mx.moveTo(0,-S*.9);mx.lineTo(S*.6,S*.6);mx.lineTo(-S*.6,S*.6);mx.fill();mx.restore()}
+/* ===== 프레임 ===== */
+let last=0,stepT=0,hbT=0,tt=0;
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!RN)return;tt+=dt;
+ if(state=='play')play(dt,t);else if(state=='quiz'||state=='dead'){/* 정지 */}
+ if(LV){LV.gates.forEach(g=>{if(g.open&&g.t<1)g.t=Math.min(1,g.t+dt*.9);g.bars.position.y=g.t*(WH-.3);g.rn.visible=!g.open;g.gl.material.opacity=g.open?0:1})}
+ RN.render(SC,CAM)}
+function play(dt,t){
+ playT+=dt;invul=Math.max(0,invul-dt);slowT=Math.max(0,slowT-dt);
+ /* 이동 */
+ let x=mv.x+(K.d||K.r?1:0)-(K.a||K.l?1:0),y=mv.y+(K.s||K.dn?1:0)-(K.w||K.u?1:0);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
+ const sp=3.1*(slowT>0?.45:1)*dt,f=-y,r=x,dx=(f*-Math.sin(yaw)+r*Math.cos(yaw))*sp,dz=(f*-Math.cos(yaw)+r*-Math.sin(yaw))*sp;
+ if(canStand(px+dx,pz))px+=dx;if(canStand(px,pz+dz))pz+=dz;
+ stepT-=dt;if(l>.2&&stepT<=0){stepT=slowT>0?.7:.46;sfx.step()}
+ const [pr,pc]=ptile();for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)explored.add((pr+a)*WD+(pc+b));
+ CAM.position.set(px,1.6+Math.sin(t*.006)*.012-(state=='dead'?.9:0),pz);CAM.rotation.set(pit,yaw,0,'YXZ');
+ SPOT.intensity=flOn?2.6:0;HL.intensity=flOn?.35:.25;$('#blue').style.opacity=slowT>0?1:0;
+ /* 횃불 조명 */
+ const sr=LV.torches.map(q=>({q,d:Math.hypot(q.x-px,q.z-pz)})).sort((a,b)=>a.d-b.d);TL.forEach((lt,i)=>{const s=sr[i];if(s&&s.d<16){lt.position.set(s.q.x,2.1,s.q.z);lt.intensity=(.9+Math.random()*.3)*(1-s.d/19)*1.4}else lt.intensity=0});LV.torches.forEach(q=>q.s.scale.set(.85+Math.random()*.1,1.1+Math.random()*.15,1));
+ /* 문 */
+ LV.gates.forEach(g=>{g.cool=Math.max(0,g.cool-dt)});
+ /* 가시 */
+ LV.spikes.forEach(s=>{const ph=(tt+s.ph)%3.4;let h=0;if(ph>=1.8&&ph<2.2)h=.12+Math.random()*.12;else if(ph>=2.2&&ph<3.1)h=1;else if(ph>=3.1)h=.3;s.h+=(h-s.h)*Math.min(1,dt*14);s.cones.position.y=-.5+s.h*.85;
+  s.danger=ph>=2.2&&ph<3.1;if(s.danger&&invul<=0&&Math.hypot(s.x-px,s.z-pz)<1.15){sfx.spike();slowT=2.6;invul=1.5;flashT=.35;say('가시에 찔렸다! 잠시 느려진다…',1800)}});
+ /* 구덩이 */
+ if(invul<=0)LV.pits.forEach(p=>{if(Math.hypot(p.x-px,p.z-pz)<.78)fall()});
+ /* 경보 */
+ LV.alarms.forEach(a=>{if(!a.used&&Math.hypot(a.x-px,a.z-pz)<.75){a.used=true;a.gl.material.opacity=.3;sfx.bell();const [r,c]=ptile(),d=bfs(r,c);let cand=[];for(let i=0;i<d.length;i++)if(d[i]>=9&&d[i]<=14)cand.push(i);if(cand.length){const i=cand[Math.floor(Math.random()*cand.length)];V.x=(i%WD)*TS;V.z=((i/WD)|0)*TS}V.on=true;V.delay=0;V.rush=6;say('경보가 울렸다!<br><small>빌런이 달려온다!</small>',2200)}});
+ /* 빌런 */
+ let vd=99;
+ if(V.delay>0){V.delay-=dt;if(V.delay<=0){V.on=true;sfx.scream();}}
+ if(V.on){V.mt-=dt;if(V.mt<=0||!V.map){V.mt=.25;V.map=bfs(pr,pc)}
+  const vr=Math.round(V.z/TS),vc=Math.round(V.x/TS);V.cd-=dt;V.rush=Math.max(0,V.rush-dt);const dd=Math.hypot(px-V.x,pz-V.z);
+  if(V.lunge>0)V.lunge-=dt;else if(V.cd<=0&&dd<9&&dd>2){V.lunge=.8;V.cd=10;sfx.scream()}
+  let spd=villainSpeed()*(V.rush>0?1.25:1);if(V.lunge>0)spd=3.9;
+  let tx,tz;if(vr==pr&&vc==pc||dd<2){tx=px;tz=pz}else{let best=null,bv=1e9;for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=vr+dr,b=vc+dc;if(solid(a,b))continue;const v=V.map[a*WD+b];if(v>=0&&v<bv){bv=v;best=[a,b]}}if(best){tx=best[1]*TS;tz=best[0]*TS}else{tx=V.x;tz=V.z}}
+  const ax=tx-V.x,az=tz-V.z,ln=Math.hypot(ax,az)||1,st=Math.min(spd*dt,ln);V.x+=ax/ln*st;V.z+=az/ln*st;if(ln>.05)V.ry=Math.atan2(ax,az);
+  VM.visible=true;VM.position.set(V.x,Math.sin(t*.004)*.08,V.z);VM.rotation.y=V.ry;vd=Math.hypot(px-V.x,pz-V.z);
+  if(vd<.85&&invul<=0)die()}
+ /* 경고 / 심장 소리 */
+ const near=V.on&&vd<12;$('#warn').style.opacity=V.on&&vd<8?1:0;flashT=Math.max(0,flashT-dt);$('#red').style.opacity=Math.max(flashT>0?.7:0,V.on&&vd<9?(1-vd/9)*.55:0);
+ hbT-=dt;if(near&&hbT<=0){hbT=.35+vd/12*.9;sfx.beat(.35-vd/12*.2)}
+ /* 상호작용 선택 */
+ ACT=null;const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let bd=9;LV.gates.forEach(g=>{if(g.open)return;const ddx=g.x-px,ddz=g.z-pz,d=Math.hypot(ddx,ddz);if(d<3.4&&(d<1.6||(ddx*fx+ddz*fz)>d*.5)&&d<bd){bd=d;ACT={k:'gate',g}}});
+ const bE=$('#bE'),pm=$('#prompt');if(ACT){const txt=ACT.g.cool>0?`문이 잠겼다 (${Math.ceil(ACT.g.cool)}초)`:`${IS_TOUCH?'':'E 키: '}문제 풀기 — ${ACT.g.sub}`;pm.textContent=txt;pm.style.opacity=1;bE.style.display=IS_TOUCH?'block':'none';bE.querySelector('.lb').textContent='문제 풀기'}else{pm.style.opacity=0;bE.style.display='none'}
+ /* 출구 */
+ if(Math.hypot(LV.E.x-px,LV.E.z-pz)<1.6)win();
+ /* HUD */
+ const m=Math.floor(playT/60),s=Math.floor(playT%60);$('#hud').innerHTML=`시간 ${m}:${String(s).padStart(2,'0')}<br>문제 문 ${gOpen}/8<br><small style="opacity:.7">붙잡힘 ${deaths} · 오답 ${wrong}</small>`;
+ drawMap()}
+requestAnimationFrame(frame);
+window.__mz={get st(){return state},get V(){return V},get LV(){return LV},get pos(){return[px,pz]},set pos(v){px=v[0];pz=v[1]},get gOpen(){return gOpen},get deaths(){return deaths},get wrong(){return wrong},answer,openQuiz,openGate,get curQ(){return curQ},startGame,get cp(){return cp},set yaw(v){yaw=v},set pit(v){pit=v},set inv(v){invul=v},relocate,bfs,get slow(){return slowT}};
+</script>
+</body>
+</html>
