@@ -955,7 +955,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000
 let rs2;const W=ms=>new Promise(r=>{rs2=r;setTimeout(r,ms)});$('#cin').onclick=()=>rs2&&rs2();
 async function say(t,ms=2800){const e=$('#cl');e.innerHTML=t;e.style.opacity=1;await W(ms);e.style.opacity=0;await W(900)}
 function choose(){return new Promise(r=>{['y','no'].forEach((k,i)=>{const b=$('#'+k);b.style.display='block';b.onclick=ev=>{ev.stopPropagation();$('#y').style.display=$('#no').style.display='none';r(i)}})})}
-async function opening(){const c=$('#cin');c.style.display='flex';c.className='ov w';c.style.display='flex';
+async function opening(){if(typeof EP2!='undefined'&&EP2.cut1){EP2.cut1(()=>{if(CO)coEnter();else{n=0;startDay()}});return}const c=$('#cin');c.style.display='flex';c.className='ov w';c.style.display='flex';
  await say('꿈이다.');await say('하얀 공간. 그 한가운데, 엄마가 서 있다.',3200);await say('“절대… 눈에 보이는 것들을 믿지 말거라.”',4800);
  c.className='ov';await say('…꿈에서 깼다.');await say('옆 선반에는 엄마의 사진 액자가 있다.<br>까만 스티커 테이프가 두 줄 감겨 있다.',4200);
  c.style.display='none';if(CO)coEnter();else{n=0;startDay()}}
@@ -1062,7 +1062,7 @@ function buildCut(){
  CU={G,room,out,rl,ol,bulb,pv,noteG,noteM,rain,rp,rg,light:rl[1],flash:0,swapped:false,lt:3};
  SC2.background=new T.Color(0x0a0705);SC2.fog=new T.FogExp2(0x0a0705,.12)}
 function cutF(dt,t){
- ct+=dt;const c=CU;if(!c)return;
+ if(cutKind==1)return cutF1(dt,t);ct+=dt;const c=CU;if(!c)return;
  let cur='';for(const s of SUBS)if(ct>=s[0]&&ct<s[1])cur=s[2];
  if(ct>=54.5)cur='<span style="font-size:clamp(26px,8vw,52px);letter-spacing:.14em;text-shadow:0 0 30px #3a7aff">FORBIDDEN PROPHECY</span><br><span style="letter-spacing:.3em;color:#8ab4ff">2편</span>';
  if(cur!==subCur){subCur=cur;subE.innerHTML=cur;subE.style.opacity=cur?1:0}
@@ -1087,8 +1087,66 @@ function cutF(dt,t){
  CM.position.set(cp[0]+(Math.random()-.5)*shake,cp[1]+(Math.random()-.5)*shake,cp[2]);CM.lookAt(cl2[0],cl2[1],cl2[2]);
  if(ct>=END_T)finishCut()}
 function endCut(){if(CU){SC2.remove(CU.G);CU=null}b1.style.display=b2.style.display=skip.style.display='none';subE.style.opacity=0;subCur='';tint.style.opacity=0}
-async function finishCut(){if(mode!='cut')return;mode='wait';fade.style.transition='opacity .4s';fade.style.opacity=1;await sl(500);endCut();startPlay();fade.style.opacity=0;await sl(600);fade.style.transition='opacity .6s'}
+async function finishCut(){if(mode!='cut')return;mode='wait';fade.style.transition='opacity .4s';fade.style.background='#000';fade.style.opacity=1;await sl(500);endCut();
+ if(cutKind==1){E.on=false;mode='';subE.style.color='';subE.style.textShadow='';const cb=cut1cb;cut1cb=null;cb&&cb();fade.style.opacity=0;await sl(600);fade.style.transition='opacity .6s';return}
+ startPlay();fade.style.opacity=0;await sl(600);fade.style.transition='opacity .6s'}
 skip.onclick=ev=>{ev.stopPropagation();finishCut()};
+/* ---------- 1편 오프닝 3D 영상 ---------- */
+let cutKind=2,cut1cb=null;
+const SUBS1=[[1,3.6,'꿈이다.'],[4.2,9.2,'하얀 공간. 그 한가운데,<br>엄마가 서 있다.'],[10.2,16.4,'“절대… 눈에 보이는 것들을<br>믿지 말거라.”'],[21,24.6,'…꿈에서 깼다.'],[30,37.6,'옆 선반에는 엄마의 사진 액자가 있다.<br>까만 스티커 테이프가 두 줄 감겨 있다.']];
+const END1=47,K1D=[[0,[0,1.65,7],[0,1.45,-6]],[16,[0,1.6,-3.1],[0,1.5,-6]],[19.6,[0,1.6,-3.3],[0,1.5,-6]]],
+ K1B=[[19.6,[0,.7,0],[-1,2.5,-2.4]],[24.6,[0,.74,0],[-1.2,1.75,-3]],[29.5,[0,.82,0],[2.2,1.05,-.8]],[37,[1.0,1.0,-.55],[2.2,1.12,-1.0]],[41,[1.35,1.06,-.75],[2.2,1.12,-1.0]],[47,[1.62,1.1,-.9],[2.2,1.12,-1.0]]];
+function mkMom(){const g=new T.Group(),dm=mat(0xe9e5f0,{roughness:.9}),sk=mat(0xf2e0d4,{roughness:.7}),hr=mat(0x15101a,{roughness:.6}),eyes=[];
+ g.add(new T.Mesh(new T.LatheGeometry([[0,0],[.5,0],[.44,.4],[.3,.85],[.2,1.15],[.16,1.3],[0,1.32]].map(p=>new T.Vector2(p[0],p[1])),20),dm));
+ const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o};
+ add(new T.CylinderGeometry(.045,.05,.12,10),sk,0,1.38,0);add(new T.SphereGeometry(.14,16,14),sk,0,1.55,0,.9,1.08,.95);add(new T.SphereGeometry(.155,16,14),hr,0,1.58,-.035,1,1.1,1);add(new T.CylinderGeometry(.15,.1,.9,12),hr,0,1.1,-.1);
+ [-1,1].forEach(s=>{const a=add(new T.CylinderGeometry(.04,.035,.75,8),dm,s*.22,1.0,.02);a.rotation.z=s*.12;add(new T.SphereGeometry(.04,8,6),sk,s*.28,.62,.02);eyes.push(add(new T.SphereGeometry(.016,8,6),new T.MeshBasicMaterial({color:0x111111}),s*.05,1.57,.125))});
+ g.userData.eyes=eyes;return g}
+function buildCut1(){
+ const G=new T.Group(),dream=new T.Group(),bed=new T.Group();G.add(dream,bed);SC2.add(G);
+ const box=(p,w,h,d,x,y,z,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o};
+ dream.add(new T.AmbientLight(0xffffff,.85));const dd=new T.DirectionalLight(0xfff2f0,.7);dd.position.set(3,8,6);dream.add(dd);
+ const fl=new T.Mesh(new T.PlaneGeometry(300,300),mat(0xf6f4fb,{roughness:1}));fl.rotation.x=-Math.PI/2;dream.add(fl);
+ const mom=mkMom();mom.position.set(0,0,-6);dream.add(mom);const hg=glow('mom','rgba(255,255,255,',5);hg.position.set(0,1.2,-6.4);dream.add(hg);
+ const NP=260,pp=new Float32Array(NP*3);for(let i=0;i<NP;i++){const a=Math.random()*6.28,r=Math.random()*.4;pp[i*3]=Math.cos(a)*r;pp[i*3+1]=Math.random()*1.6;pp[i*3+2]=-6+Math.sin(a)*r}
+ const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pp,3));const pts=new T.Points(pg,new T.PointsMaterial({color:0xffb0b0,size:.07,transparent:true,opacity:0}));dream.add(pts);
+ /* 침실 */
+ bed.visible=false;bed.add(new T.AmbientLight(0x3a4068,1.0));const md=new T.DirectionalLight(0x6a7ab0,.35);md.position.set(-3,4,-2);bed.add(md);
+ const cl=new T.PointLight(0xff9a50,.9,5);cl.position.set(1.8,1.4,-.5);bed.add(cl);
+ box(bed,10,.1,10,0,-.05,-1,mat(0x2a1c14));box(bed,10,.1,10,0,2.85,-1,mat(0x2e2838));box(bed,10,3,.2,0,1.5,-3.2,mat(0x1c2030));box(bed,.2,3,10,-3.2,1.5,-1,mat(0x181c2a));box(bed,.2,3,10,3.4,1.5,-1,mat(0x181c2a));
+ box(bed,1.3,1.5,.06,-1.2,1.7,-3.08,mat(0x0c0c10));const wn=new T.Mesh(new T.PlaneGeometry(1.15,1.35),new T.MeshBasicMaterial({color:0x6a82b8}));wn.position.set(-1.2,1.7,-3.04);bed.add(wn);box(bed,.05,1.35,.03,-1.2,1.7,-3.02,mat(0x0c0c10));box(bed,1.15,.05,.03,-1.2,1.7,-3.02,mat(0x0c0c10));
+ const beam=new T.Mesh(new T.PlaneGeometry(1.1,3.4),new T.MeshBasicMaterial({color:0x6a82b8,transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide}));beam.position.set(-1.1,1.2,-1.6);beam.rotation.set(-1.2,0,0);bed.add(beam);
+ box(bed,.4,.05,1.6,2.2,.9,-.8,mat(0x3a2414));[-.7,.7].forEach(a=>box(bed,.3,.9,.05,2.2,.45,-.8+a,mat(0x24160c)));
+ [[-.62,.2,0x4a2a2a],[-.55,.17,0x2a3a4a],[-.47,.22,0x3a3a2a]].forEach(b=>box(bed,.2,b[1],.06,2.2,.925+b[1]/2,-.8+b[0],mat(b[2])));
+ const cd=new T.Mesh(new T.CylinderGeometry(.03,.03,.14,8),mat(0xd8d0c0));cd.position.set(2.2,.995,-.2);bed.add(cd);const cf2=spr('f');cf2.position.set(2.2,1.14,-.2);cf2.scale.set(.1,.15,1);bed.add(cf2);
+ const fr=new T.Group();fr.position.set(2.16,1.14,-1.0);fr.rotation.y=-Math.PI/2+.12;bed.add(fr);box(fr,.36,.46,.03,0,0,0,mat(0x2a1a10,{roughness:.5}));
+ const ph=new T.Mesh(new T.PlaneGeometry(.27,.36),new T.MeshStandardMaterial({map:portrait(1),roughness:.7}));ph.position.z=.017;fr.add(ph);
+ const bk=mat(0x050505,{roughness:.25,metalness:.2});const t1=box(fr,.42,.035,.045,0,-.07,.02,bk),t2=box(fr,.42,.035,.045,0,-.14,.02,bk);t1.rotation.z=.05;t2.rotation.z=-.04;
+ const fg=glow('fr','rgba(255,150,80,',1.2);fg.position.set(2.1,1.1,-.25);bed.add(fg);
+ SC2.background=new T.Color(0xf4f2fa);SC2.fog=new T.Fog(0xf4f2fa,10,40);
+ CU={G,dream,bed,mom,hg,pts,pp,pg,cl,cf2,f1:0,sw:0,wh:0,k1:true,dd}}
+function cutF1(dt,t){ct+=dt;const c=CU;if(!c||!c.k1)return;
+ let cur='';for(const s of SUBS1)if(ct>=s[0]&&ct<s[1])cur=s[2];
+ if(ct>=41)cur='<span style="font-size:clamp(26px,8vw,52px);letter-spacing:.14em;text-shadow:0 0 30px #ff2a2a;color:#ffe8e8">FORBIDDEN PROPHECY</span><br><span style="letter-spacing:.3em;color:#ff8a8a">1편</span>';
+ if(cur!==subCur){subCur=cur;subE.innerHTML=cur;subE.style.opacity=cur?1:0}
+ const dr=ct<19.6;subE.style.color=dr?'#2a2630':'#f0e6e6';subE.style.textShadow=dr?'0 0 10px #fff,0 0 4px #fff':'0 0 12px #000,0 2px 6px #000';
+ let k;
+ if(dr){
+  c.mom.position.y=Math.sin(ct*1.2)*.03;c.mom.rotation.y=Math.sin(ct*.5)*.06;
+  if(ct>12.6)c.mom.userData.eyes.forEach(e=>e.material.color.setHex(0xe01818));
+  c.dd.intensity=ct>10.2&&ct<16.4?.35+Math.abs(Math.sin(ct*7))*.4:.7;
+  const u=smooth(15.2,18.4,ct);c.mom.scale.set(1-u*.6,1+u*.35,1-u*.6);c.mom.visible=u<.97;c.hg.material.opacity=1-u;
+  c.pts.material.opacity=Math.min(1,u*3)*(1-smooth(18,19.4,ct));if(u>0){const a=c.pg.attributes.position;for(let i=0;i<260;i++)c.pp[i*3+1]+=dt*(.4+u*2.2);a.array=c.pp;a.needsUpdate=true}
+  k=kf(K1D,ct);
+  if(ct>=18.4&&!c.f1){c.f1=1;fade.style.background='#fff';fade.style.opacity=1;try{thump()}catch(e){}}
+ }else{
+  if(!c.sw){c.sw=1;c.dream.visible=false;c.bed.visible=true;SC2.background=new T.Color(0x06070d);SC2.fog=new T.FogExp2(0x06070d,.09);fade.style.transition='none';fade.style.background='#000';fade.style.opacity=1;void fade.offsetWidth;fade.style.transition='opacity 1.2s';fade.style.opacity=0}
+  c.cl.intensity=.8+Math.random()*.25;c.cf2.scale.set(.1+Math.random()*.02,.15+Math.random()*.03,1);
+  if(ct>38&&!c.wh){c.wh=1;try{whisper(0,.3)}catch(e){}}
+  k=kf(K1B,ct)}
+ const sw=dr?0:Math.sin(ct*.9)*.012;CM.position.set(k.p[0]+sw,k.p[1]+(dr?0:Math.sin(ct*1.3)*.01),k.p[2]);CM.lookAt(k.l[0],k.l[1],k.l[2]);
+ if(ct>=END1)finishCut()}
+
 
 /* ---------- 요새 본편 ---------- */
 const DV=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -1258,7 +1316,8 @@ function endF(dt,t){endShake=Math.max(0,endShake-dt*.004);CM.position.set(px+(Ma
 function leave(){E.on=false;mode='';endCut();if(FG){SC2.remove(FG);FG=null}F=null;AMB2.visible=HL.visible=SP2.visible=false;TL.forEach(l=>l.visible=false);[hud,ab,b1,b2,skip].forEach(e=>e.style.display='none');subE.style.opacity=0;fade.style.opacity=0;fade.style.background='#000';fade.style.transition='opacity .6s';$('#act').style.display='none';$('#bb').style.display='none';joy.style.display='none';try{localStorage.setItem('fpc2_'+UID.toLowerCase(),1)}catch(e){}state='menu';$('#menu').style.display='flex';setEp(2);toast('2편 · END',3000)}
 function startPlay(){mode='play';AMB2.visible=HL.visible=SP2.visible=true;TL.forEach(l=>l.visible=true);hud.style.display='block';$('#act').style.display='flex';$('#bf').style.display='block';$('#bh').style.display='none';$('#bs').style.display='none';$('#bb').style.display='none';busy=0;keys=0;invN=0;got.clear();flOn2=true;lastHud='';build(0)}
 AMB2.visible=HL.visible=SP2.visible=false;TL.forEach(l=>l.visible=false);
-E.start=()=>{E.on=true;state='ep2';mode='cut';ct=0;shake=0;lastHud='';['#hud','#act','#mp'].forEach(s=>$(s).style.display='none');$('#bs').style.display=$('#bh').style.display='none';b1.style.display=b2.style.display=skip.style.display='block';hud.style.display=ab.style.display='none';joy.style.display='none';buildCut()};
+E.cut1=cb=>{cutKind=1;cut1cb=cb;E.on=true;state='ep2';mode='cut';ct=0;shake=0;subCur='';['#hud','#act','#mp'].forEach(s=>$(s).style.display='none');$('#bs').style.display=$('#bh').style.display='none';b1.style.display=b2.style.display=skip.style.display='block';hud.style.display=ab.style.display='none';joy.style.display='none';buildCut1()};
+E.start=()=>{cutKind=2;E.on=true;state='ep2';mode='cut';ct=0;shake=0;lastHud='';['#hud','#act','#mp'].forEach(s=>$(s).style.display='none');$('#bs').style.display=$('#bh').style.display='none';b1.style.display=b2.style.display=skip.style.display='block';hud.style.display=ab.style.display='none';joy.style.display='none';buildCut()};
 E.flash=()=>{flOn2=!flOn2;try{beep(flOn2?800:500)}catch(e){}};E.use=use;
 E.frame=(dt,t)=>{if(!R)return;const a=innerWidth/innerHeight;if(CM.aspect!==a){CM.aspect=a;CM.fov=a<1?78:66;CM.updateProjectionMatrix()}
  if(mode=='cut'&&state=='ep2')cutF(dt,t);else if(mode=='play'&&state=='ep2')playF(dt,t);else if(mode=='end')endF(dt,t);R.render(SC2,CM)};
