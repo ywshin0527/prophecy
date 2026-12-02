@@ -1059,7 +1059,8 @@ function buildCut(){
  const hills=[[-90,-60],[100,-90],[-120,-130],[110,-150]];hills.forEach(h=>{const m=new T.Mesh(new T.ConeGeometry(50,26,10),mat(0x090b0f));m.position.set(h[0],8,h[1]);out.add(m)});
  const rp=new Float32Array(900*3);for(let i=0;i<900;i++){rp[i*3]=(Math.random()-.5)*50;rp[i*3+1]=Math.random()*30;rp[i*3+2]=(Math.random()-.5)*50}
  const rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(rp,3));const rain=new T.Points(rg,new T.PointsMaterial({color:0x9ab0e0,size:.06,transparent:true,opacity:.55}));out.add(rain);
- CU={G,room,out,rl,ol,bulb,pv,noteG,noteM,rain,rp,rg,light:rl[1],flash:0,swapped:false,lt:3};
+ const hero=mkHero();hero.rotation.y=Math.PI;hero.position.set(-1.7,0,6);out.add(hero);
+ CU={G,room,out,hero,rl,ol,bulb,pv,noteG,noteM,rain,rp,rg,light:rl[1],flash:0,swapped:false,lt:3};
  SC2.background=new T.Color(0x0a0705);SC2.fog=new T.FogExp2(0x0a0705,.12)}
 function cutF(dt,t){
  if(cutKind==1)return cutF1(dt,t);ct+=dt;const c=CU;if(!c)return;
@@ -1080,6 +1081,7 @@ function cutF(dt,t){
   if(!c.swapped){c.swapped=true;c.room.visible=false;c.out.visible=true;SC2.background=new T.Color(0x0d1526);SC2.fog=new T.FogExp2(0x0d1526,.0042);tint.style.opacity=0;shake=0;fade.style.opacity=0}
   const u=smooth(35,53,ct),zz=lerp(12,-112,u);cp=[Math.sin(ct*.5)*.4,1.7+Math.sin(ct*2.2)*.03+smooth(44,56,ct)*2,zz];cl2=[0,lerp(6,30,smooth(35,56,ct)),-190];
   const pa=c.rg.attributes.position;for(let i=0;i<900;i++){let y=c.rp[i*3+1]-dt*22;if(y<0)y+=30;c.rp[i*3+1]=y}pa.array=c.rp;pa.needsUpdate=true;c.rain.position.set(cp[0],cp[1]-6,cp[2]);
+  {const hu=smooth(35,50,ct);c.hero.position.z=lerp(6,-34,hu);c.hero.anim(ct,hu>0&&hu<1?ct*5.2:0)}
   c.flash-=dt;if(c.flash<=0&&Math.random()<dt*.18){c.flash=.18;try{nz(120,.5,1.8,.5,0,60,'lowpass')}catch(e){}}
   c.ol[0].intensity=c.flash>0?2.6:.9;c.ol[1].intensity=c.flash>0?2.2:.7;
   if(ct>=END_T-1.2&&!c.fo2){c.fo2=1;fade.style.opacity=1}
@@ -1094,14 +1096,109 @@ skip.onclick=ev=>{ev.stopPropagation();finishCut()};
 /* ---------- 1편 오프닝 3D 영상 ---------- */
 let cutKind=2,cut1cb=null;
 const SUBS1=[[1,3.6,'꿈이다.'],[4.2,9.2,'하얀 공간. 그 한가운데,<br>엄마가 서 있다.'],[10.2,16.4,'“절대… 눈에 보이는 것들을<br>믿지 말거라.”'],[21,24.6,'…꿈에서 깼다.'],[30,37.6,'옆 선반에는 엄마의 사진 액자가 있다.<br>까만 스티커 테이프가 두 줄 감겨 있다.']];
-const END1=47,K1D=[[0,[0,1.65,7],[0,1.45,-6]],[16,[0,1.6,-3.1],[0,1.5,-6]],[19.6,[0,1.6,-3.3],[0,1.5,-6]]],
+const END1=47,K1D=[[0,[0,1.65,7],[0,1.45,-6]],[16,[0,1.6,-3.9],[0,1.5,-6]],[19.6,[0,1.62,-4.3],[0,1.52,-6]]],
  K1B=[[19.6,[0,.7,0],[-1,2.5,-2.4]],[24.6,[0,.74,0],[-1.2,1.75,-3]],[29.5,[0,.82,0],[2.2,1.05,-.8]],[37,[1.0,1.0,-.55],[2.2,1.12,-1.0]],[41,[1.35,1.06,-.75],[2.2,1.12,-1.0]],[47,[1.62,1.1,-.9],[2.2,1.12,-1.0]]];
-function mkMom(){const g=new T.Group(),dm=mat(0xe9e5f0,{roughness:.9}),sk=mat(0xf2e0d4,{roughness:.7}),hr=mat(0x15101a,{roughness:.6}),eyes=[];
- g.add(new T.Mesh(new T.LatheGeometry([[0,0],[.5,0],[.44,.4],[.3,.85],[.2,1.15],[.16,1.3],[0,1.32]].map(p=>new T.Vector2(p[0],p[1])),20),dm));
- const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o};
- add(new T.CylinderGeometry(.045,.05,.12,10),sk,0,1.38,0);add(new T.SphereGeometry(.14,16,14),sk,0,1.55,0,.9,1.08,.95);add(new T.SphereGeometry(.155,16,14),hr,0,1.58,-.035,1,1.1,1);add(new T.CylinderGeometry(.15,.1,.9,12),hr,0,1.1,-.1);
- [-1,1].forEach(s=>{const a=add(new T.CylinderGeometry(.04,.035,.75,8),dm,s*.22,1.0,.02);a.rotation.z=s*.12;add(new T.SphereGeometry(.04,8,6),sk,s*.28,.62,.02);eyes.push(add(new T.SphereGeometry(.016,8,6),new T.MeshBasicMaterial({color:0x111111}),s*.05,1.57,.125))});
- g.userData.eyes=eyes;return g}
+/* ---------- 캐릭터 모델 (엄마 · 주인공 · 최종 빌런) ---------- */
+function mkHuman(o){
+ const g=new T.Group(),u=g.userData,sk=mat(o.skin||0xf0d2bc,{roughness:.5}),hr=mat(o.hair||0x15101a,{roughness:.4,metalness:.15}),top=mat(o.top||0x444444,Object.assign({roughness:.8},o.topE||{})),bot=mat(o.bot||0x222222,{roughness:.85}),
+  wh=new T.MeshStandardMaterial({color:0xf6f2ee,roughness:.25}),iris=new T.MeshBasicMaterial({color:o.eye||0x1a1210}),lip=mat(o.lip||0xb86a68,{roughness:.35}),shoe=mat(0x120f0f,{roughness:.5});
+ const add=(geo,m,x,y,z,sx=1,sy=1,sz=1,p=g)=>{const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.scale.set(sx,sy,sz);p.add(q);return q},SP=(r,w=20,h=14,...a)=>new T.SphereGeometry(r,w,h,...a),CY=(a,b,h,s=16)=>new T.CylinderGeometry(a,b,h,s);
+ /* 머리 */
+ const head=new T.Group();head.position.set(0,1.5,0);g.add(head);u.head=head;
+ add(SP(.1,28,20),sk,0,.105,0,1.0,1.08,1.02,head);add(SP(.075,18,12),sk,0,.035,.02,1.1,.8,.95,head);
+ add(CY(.036,.04,.12,14),sk,0,-.03,-.01,1,1,1,head);
+ [-1,1].forEach(s=>{
+  add(SP(.019,14,10),wh,s*.038,.118,.083,1.25,.8,.5,head);const ir=add(SP(.0105,12,10),iris,s*.038,.118,.097,1,1,.4,head);(u.eyes=u.eyes||[]).push(ir);
+  add(SP(.004,8,6),new T.MeshBasicMaterial({color:0xffffff}),s*.034,.123,.102,1,1,.5,head);
+  const br=add(new T.BoxGeometry(.044,.0075,.012),hr,s*.04,.148,.088,1,1,1,head);br.rotation.z=s*-.14+(o.brow||0)*s;
+  add(SP(.02,10,8),sk,s*.093,.1,0,.5,1,.7,head);
+  add(SP(.014,10,8),sk,s*.052,.065,.093,1,.6,.6,head)});
+ const nose=new T.Mesh(new T.ConeGeometry(.011,.04,10),sk);nose.position.set(0,.088,.1);nose.rotation.x=1.35;head.add(nose);
+ add(SP(.016,12,8),lip,0,.045,.093,1.9,.38,.6,head);add(SP(.014,12,8),lip,0,.034,.09,1.5,.35,.6,head);
+ /* 머리카락 */
+ const cap=add(new T.SphereGeometry(.108,28,18,0,6.283,0,1.75),hr,0,.108,-.006,1.02,1.12,1.06,head);
+ if(o.style=='bun'){const bn=new T.Mesh(SP(.058,16,12),hr);bn.position.set(0,.225,-.085);head.add(bn);
+  const pin=new T.Mesh(CY(.004,.0025,.24,6),mat(0xd9b24a,{metalness:.9,roughness:.25}));pin.position.set(0,.225,-.09);pin.rotation.z=1.5;head.add(pin);
+  const bk=new T.Mesh(SP(.1,20,14),hr);bk.position.set(0,.09,-.03);bk.scale.set(.94,1.05,.9);head.add(bk);
+  [-1,1].forEach(s=>{const sd=new T.Mesh(SP(.04,10,8),hr);sd.position.set(s*.088,.12,.03);sd.scale.set(.6,1.5,.9);head.add(sd)})}
+ else{[-.07,-.035,0,.035,.07].forEach((x,i)=>{const t=new T.Mesh(new T.ConeGeometry(.026,.09,6),hr);t.position.set(x,.2-Math.abs(x)*.5,.07);t.rotation.x=1.9+i%2*.2;t.rotation.z=-x*3;head.add(t)})}
+ /* 몸 */
+ const body=new T.Group();g.add(body);u.body=body;
+ add(CY(.036,.04,.09,12),sk,0,1.455,0);
+ if(o.dress){
+  add(new T.LatheGeometry([[0,0],[.58,0],[.55,.12],[.45,.4],[.32,.72],[.2,.95],[.17,1.05],[0,1.06]].map(p=>new T.Vector2(p[0],p[1])),36),mat(o.skirt||o.top,{roughness:.75,emissive:o.skirtE||0}),0,0,0,1,1,1,body);
+  add(SP(.165,24,16),top,0,1.3,0,1,1.05,.66,body);add(CY(.16,.13,.22,24),top,0,1.12,0,1,1,.78,body);
+  const rb=add(new T.BoxGeometry(.05,.5,.012),mat(o.rib||0x3a1018,{roughness:.6}),0,1.2,.105,1,1,1,body);rb.rotation.z=.12;add(new T.BoxGeometry(.38,.035,.14),mat(o.rib||0x3a1018,{roughness:.6}),0,1.05,.04,1,1,1,body);
+  add(new T.TorusGeometry(.115,.012,8,20,3.1),mat(o.rib||0x3a1018),0,1.44,.04,1,1,1,body).rotation.set(1.1,0,Math.PI+.0)}
+ else{
+  add(SP(.17,24,16),top,0,1.28,0,1.08,1.18,.68,body);add(CY(.15,.13,.34,22),top,0,1.0,0,1,1,.76,body);add(CY(.135,.145,.14,22),bot,0,.82,0,1,1,.76,body);
+  [-1,1].forEach(s=>{add(SP(.062,14,10),top,s*.19,1.4,0,1,1,1,body)});
+  if(o.hood){add(SP(.12,18,12),top,0,1.44,-.1,1.35,.85,.9,body);add(new T.TorusGeometry(.085,.022,8,18),top,0,1.45,.0,1,1,1,body).rotation.x=1.45}
+  if(o.scarf){add(new T.TorusGeometry(.085,.03,8,18),mat(o.scarf,{roughness:.9}),0,1.45,.0,1,1,1,body).rotation.x=Math.PI/2;
+   const tl=new T.Group();tl.position.set(.04,1.42,-.09);body.add(tl);[0,1].forEach(i=>{const pl=new T.Mesh(new T.PlaneGeometry(.09,.62,2,6),mat(o.scarf,{roughness:.9,side:T.DoubleSide}));pl.position.set(i*.07,-.3,-.03*i);tl.add(pl);(u.tail=u.tail||[]).push(pl)})}}
+ /* 팔 */
+ u.arm=[];[-1,1].forEach(s=>{const sh=new T.Group();sh.position.set(s*.2,1.4,0);body.add(sh);
+  const sl=o.dress?.058:.042;add(CY(sl,sl*.86,.3,14),top,0,-.15,0,1,1,1,sh);add(SP(sl*.9,12,10),top,0,-.3,0,1,1,1,sh);
+  const fo=new T.Group();fo.position.set(0,-.3,0);fo.rotation.x=-.35;sh.add(fo);add(CY(sl*.86,o.dress?.09:.032,.28,14),o.dress?top:(o.sleeveSkin?sk:top),0,-.14,0,1,1,1,fo);
+  const hd=new T.Group();hd.position.y=-.3;fo.add(hd);add(SP(.03,12,10),sk,0,-.02,0,.8,1.15,.55,hd);add(SP(.011,8,6),sk,s*-.026,-.012,.014,1,1.7,1,hd);
+  for(let j=0;j<4;j++){const f=add(CY(.0065,.005,.055,6),sk,(j-1.5)*.012,-.065,0,1,1,1,hd);f.rotation.x=.14+j%2*.05}
+  sh.rotation.set(0,0,s*.07);u.arm.push({sh,fo,s})});
+ /* 다리 */
+ u.leg=[];if(!o.dress)[-1,1].forEach(s=>{const hp=new T.Group();hp.position.set(s*.08,.84,0);g.add(hp);
+  add(CY(.078,.056,.45,16),bot,0,-.225,0,1,1,1,hp);add(SP(.056,12,10),bot,0,-.45,0,1,1,1,hp);
+  const kn=new T.Group();kn.position.y=-.45;hp.add(kn);add(CY(.054,.04,.4,14),bot,0,-.2,0,1,1,1,kn);add(new T.BoxGeometry(.09,.06,.2),shoe,0,-.41,.045,1,1,1,kn);u.leg.push({hp,kn,s})});
+ u.base=0;
+ g.anim=(t,w)=>{const sw=Math.sin(t*1.4);body.scale.set(1+Math.sin(t*1.6)*.006,1+Math.sin(t*1.6)*.012,1);head.rotation.set(Math.sin(t*.7)*.03,Math.sin(t*.5)*.1,0);
+  u.arm.forEach((a,i)=>{const ph=w?Math.sin(w+(i?0:Math.PI))*.5:Math.sin(t*1.2+i*2)*.04;a.sh.rotation.x=ph;a.sh.rotation.z=a.s*(.07+Math.sin(t*1.3+i)*.01)});
+  u.leg.forEach((l,i)=>{const ph=w?Math.sin(w+(i?Math.PI:0)):0;l.hp.rotation.x=ph*.55;l.kn.rotation.x=w?Math.max(0,-Math.sin(w+(i?Math.PI:0)+.6))*.9:0});
+  if(u.tail)u.tail.forEach((p,i)=>{p.rotation.x=.3+Math.sin(t*4+i*1.3)*.15+(w?.45:0);p.rotation.z=Math.sin(t*3.3+i)*.12})};
+ return g}
+function mkMom(){const g=mkHuman({dress:true,top:0xf4ece2,skirt:0x8ea4d4,skirtE:0x141a2c,hair:0x120d16,style:'bun',skin:0xf5e4d8,rib:0x6a2a3a,lip:0xc27a78});
+ const ha=glow('momh','rgba(255,255,255,',2.6);ha.position.set(0,1.1,-.35);g.add(ha);const anim=g.anim;g.anim=t=>{anim(t,0)};return g}
+function mkHero(){const g=mkHuman({top:0x1d2a44,topE:{emissive:0x080c18},bot:0x14161c,hair:0x0c0a0c,hood:true,scarf:0xa01418,sleeveSkin:false,brow:.12,eye:0x201410});return g}
+function mkVillain(){
+ const g=new T.Group(),u=g.userData,M=(c,e={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.85},e)),
+  ar=M(0x15151b),ar2=M(0x24242e,{roughness:.35}),tr=M(0x7a0a0e,{emissive:0x300000,roughness:.7,metalness:.2}),rd=new T.MeshBasicMaterial({color:0xff2a1a}),bone=M(0xcfc8b8,{roughness:.6,metalness:.1}),
+  cl=new T.MeshStandardMaterial({color:0x0c0709,roughness:.95,side:T.DoubleSide,emissive:0x1a0204});
+ const add=(geo,m,x,y,z,sx=1,sy=1,sz=1,p=g)=>{const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.scale.set(sx,sy,sz);p.add(q);return q},SP=(r,w=18,h=14,...a)=>new T.SphereGeometry(r,w,h,...a),CY=(a,b,h,s=14)=>new T.CylinderGeometry(a,b,h,s),CO=(r,h,s=8)=>new T.ConeGeometry(r,h,s);
+ /* 몸통 */
+ const bd=new T.Group();g.add(bd);u.body=bd;
+ add(SP(.3,24,18),ar,0,1.28,0,1.1,1.3,.72,bd);add(CY(.2,.17,.36,20),ar2,0,.88,0,1,1,.8,bd);add(CY(.22,.22,.07,20),tr,0,.72,0,1,1,.8,bd);
+ const core=add(new T.IcosahedronGeometry(.1,1),new T.MeshBasicMaterial({color:0xff3020}),0,1.28,.2,1,1.2,.6,bd);u.core=core;
+ [-1,1].forEach(s=>add(CY(.012,.012,.42,6),rd,s*.12,1.28,.19,1,1,1,bd).rotation.set(0,0,s*.35));
+ for(let i=0;i<4;i++)add(new T.TorusGeometry(.2+i*.012,.012,6,18,Math.PI),ar2,0,1.02+i*.09,.01,1.15,1,.78,bd).rotation.set(0,0,Math.PI);
+ /* 어깨 갑옷 */
+ [-1,1].forEach(s=>{const p=add(SP(.26,18,12,0,6.28,0,1.6),ar,s*.46,1.6,0,1.1,.75,1.05,bd);p.rotation.z=-s*.2;
+  for(let i=0;i<3;i++){const sp=add(CO(.055,.34-i*.06,7),ar2,s*(.5+i*.07),1.78+i*.03,-.1+i*.1,1,1,1,bd);sp.rotation.z=-s*(.7+i*.2)}});
+ add(CY(.09,.13,.16,14),ar2,0,1.78,0,1,1,1,bd);
+ /* 머리 · 투구 */
+ const hd=new T.Group();hd.position.set(0,1.95,.03);g.add(hd);u.head=hd;
+ add(SP(.17,24,18),ar,0,.14,0,.9,1.25,1,hd);add(SP(.12,16,12),ar2,0,.02,.07,1,.75,.9,hd);
+ const vs=new T.Mesh(new T.PlaneGeometry(.22,.08),new T.MeshBasicMaterial({color:0x000000}));vs.position.set(0,.17,.152);hd.add(vs);
+ const eyes=[];[-1,1].forEach(s=>{const e=new T.Mesh(new T.PlaneGeometry(.075,.016),rd);e.position.set(s*.055,.175,.154);e.rotation.z=s*-.28;hd.add(e);eyes.push(e);const gl=glow('vilE','rgba(255,50,30,',.26);gl.position.set(s*.055,.175,.17);hd.add(gl)});u.eyes=eyes;
+ for(let i=-3;i<=3;i++){const tt=add(CO(.011,.045,5),bone,i*.026,.045-Math.abs(i)*.004,.168,1,1,1,hd);tt.rotation.x=Math.PI}
+ [-1,1].forEach(s=>{let px=s*.1,py=.28,pz=-.02,a=s*.7;for(let i=0;i<5;i++){const L=.2-i*.025;const h=add(CY(.028-i*.004,.034-i*.004,L,8),bone,px,py,pz,1,1,1,hd);h.rotation.z=-a;px+=Math.sin(a)*L*.9;py+=Math.cos(a)*L*.9;a+=s*.2;pz+=.03}
+  add(CO(.016,.1,6),bone,px,py,pz,1,1,1,hd).rotation.z=-a});
+ for(let i=0;i<5;i++){const c=add(CO(.03,.22+(2-Math.abs(i-2))*.1,6),ar2,(i-2)*.07,.3+(2-Math.abs(i-2))*.015,-.02,1,1,1,hd);c.rotation.z=-(i-2)*.22}
+ /* 팔 (앞으로 내민 손톱) */
+ u.arm=[];[-1,1].forEach(s=>{const sh=new T.Group();sh.position.set(s*.44,1.58,0);bd.add(sh);add(CY(.075,.065,.55,12),ar2,0,-.28,0,1,1,1,sh);add(SP(.075,12,10),ar,0,-.56,0,1,1,1,sh);
+  const fo=new T.Group();fo.position.y=-.56;sh.add(fo);add(CY(.07,.055,.55,12),ar,0,-.28,0,1,1,1,fo);add(CY(.085,.075,.2,12),ar2,0,-.46,0,1,1,1,fo);
+  const hn=new T.Group();hn.position.y=-.6;fo.add(hn);add(SP(.07,12,10),ar2,0,-.03,0,1,1.1,.8,hn);for(let j=0;j<4;j++){const f=add(CO(.014,.2,5),bone,(j-1.5)*.034,-.15,.01,1,1,1,hn);f.rotation.x=Math.PI+.25;f.rotation.z=(j-1.5)*.1}
+  sh.rotation.set(-.95,0,s*.18);fo.rotation.x=-.5;u.arm.push({sh,fo,s})});
+ /* 다리 */
+ u.leg=[];[-1,1].forEach(s=>{const hp=new T.Group();hp.position.set(s*.15,.68,0);g.add(hp);add(CY(.13,.09,.55,14),ar,0,-.27,0,1,1,1,hp);add(SP(.1,12,10),ar2,0,-.55,.03,1,1,1,hp);
+  const kn=new T.Group();kn.position.y=-.55;hp.add(kn);add(CY(.09,.07,.55,14),ar2,0,-.28,0,1,1,1,kn);add(new T.BoxGeometry(.16,.1,.34),ar,0,-.6,.06,1,1,1,kn);add(CO(.045,.16,6),ar2,0,-.58,.28,1,1,1,kn).rotation.x=Math.PI/2;u.leg.push({hp,kn,s})});
+ /* 망토 */
+ const cg=new T.PlaneGeometry(1.15,1.75,12,16),cp=cg.attributes.position,base=Float32Array.from(cp.array);const cape=new T.Mesh(cg,cl);cape.position.set(0,1.78,-.3);g.add(cape);
+ for(let i=0;i<cp.count;i++){const y=cp.getY(i);if(y<-.6&&(i%2))cp.setY(i,y-.18*Math.abs(Math.sin(i*2.3)))}const b0=Float32Array.from(cp.array);
+ /* 심장 빛 */
+ const ha=glow('vilH','rgba(255,30,20,',2.4);ha.position.set(0,1.3,.35);g.add(ha);const aura=glow('vilA','rgba(180,0,0,',5.2);aura.position.set(0,1.5,-.3);g.add(aura);u.aura=aura;
+ g.anim=(t,w)=>{const p=1+Math.sin(t*3.4)*.14;core.scale.set(p,1.2*p,.6*p);core.rotation.y=t*1.5;ha.material.opacity=.75+Math.sin(t*3.4)*.25;aura.material.opacity=.45+Math.sin(t*1.7)*.12;
+  bd.rotation.z=Math.sin(t*.9)*.03;bd.position.y=Math.sin(t*1.6)*.025;hd.rotation.y=Math.sin(t*.6)*.18;eyes.forEach(e=>e.scale.y=.8+Math.abs(Math.sin(t*5))*.5);
+  u.arm.forEach((a,i)=>{a.sh.rotation.x=-.95+Math.sin(t*1.3+i*1.7)*.12;a.fo.rotation.x=-.5+Math.sin(t*1.9+i)*.1});
+  u.leg.forEach((l,i)=>{const ph=Math.sin(t*3.2+(i?Math.PI:0));l.hp.rotation.x=ph*.45;l.kn.rotation.x=Math.max(0,-Math.sin(t*3.2+(i?Math.PI:0)+.6))*.8});
+  const a=cp.array;for(let i=0;i<cp.count;i++){const y=b0[i*3+1],k=Math.min(1,(.9-y)/1.7);a[i*3+2]=Math.sin(t*2.6+y*3.4+b0[i*3]*2)*.1*k*k-k*.14;a[i*3]=b0[i*3]*(1+k*.1)}cp.needsUpdate=true;cg.computeVertexNormals()};
+ g.scale.setScalar(1.05);return g}
 function buildCut1(){
  const G=new T.Group(),dream=new T.Group(),bed=new T.Group();G.add(dream,bed);SC2.add(G);
  const box=(p,w,h,d,x,y,z,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o};
@@ -1239,7 +1336,7 @@ function build(f){
  for(let i=0;i<gc&&cands.length;i++){const c=cands.splice(Math.floor(r2()*cands.length),1)[0];let m;try{m=mkGhostV(0,(f+i)%13)}catch(e){m=mkGhost(1)}const ls=[];m.traverse(o=>{if(o.isLight)ls.push(o)});ls.forEach(o=>o.parent.remove(o));m.position.set(cc(c[0]),0,cc(c[1]));FG.add(m);
   gd.push({m,x:cc(c[0]),z:cc(c[1]),ry:r2()*6,st:'patrol',tc:null,pc:null,meter:0,lost:0,last:null,wait:0,sd:null,home:c})}
  /* 메인 빌런 (35층): 같이 죽으려고 쫓아온다 */
- vil=null;tint.style.opacity=0;if(isL){const m=mkGhost(2),ls=[];m.traverse(o=>{if(o.isLight)ls.push(o)});ls.forEach(o=>o.parent.remove(o));const g3=glow('vil','rgba(255,40,30,',3.2);g3.position.y=1.4;m.add(g3);m.position.set(cc(0),0,cc(0));FG.add(m);vil={m,x:cc(0),z:cc(0),ry:0,hist:[],acc:0,el:0,lunge:0,cd:7,tc:null,map:null}}
+ vil=null;tint.style.opacity=0;if(isL){const m=mkVillain(),ls=[];m.traverse(o=>{if(o.isLight)ls.push(o)});ls.forEach(o=>o.parent.remove(o));const g3=glow('vil','rgba(255,40,30,',3.2);g3.position.y=1.4;m.add(g3);m.position.set(cc(0),0,cc(0));FG.add(m);vil={m,x:cc(0),z:cc(0),ry:0,hist:[],acc:0,el:0,lunge:0,cd:7,tc:null,map:null}}
  /* 플레이어 */
  const dvv=enSide!=null?DV[enSide]:[0,1];px=cc(en[0])-dvv[0]*.9;pz=cc(en[1])-dvv[1]*.9;yaw=Math.atan2(dvv[0],dvv[1]);pit=0;pcell=cellOf(px,pz);pd=bfs(F,pcell);
  showSub(isL?'요새의 맨 꼭대기. 심장이 뛰고 있다.':`요새 ${f+1}층`,2800)}
