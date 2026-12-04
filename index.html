@@ -982,7 +982,7 @@ const load=u=>{try{const v=localStorage.getItem(key(u));return v===null?null:+v}
 const mkey=u=>'fpm_'+u.toLowerCase(); // 모드 저장 키 (진행 키와 같은 규칙: 대소문자 무시)
 function save(){try{localStorage.setItem(mkey(UID),MODE);localStorage.setItem(key(UID),n);localStorage.setItem('fp_last',UID)}catch(e){}}
 function del(){try{localStorage.removeItem(key(UID))}catch(e){}}
-const ckey=u=>'fpc_'+u.toLowerCase(),UNLOCK_UNTIL=1796361223000,cleared=u=>{if(Date.now()<UNLOCK_UNTIL)return true;try{return !!u&&localStorage.getItem(ckey(u))=='1'}catch(e){return false}};let EP=1;
+const ckey=u=>'fpc_'+u.toLowerCase(),UNLOCK_UNTIL=1796384042000,cleared=u=>{if(Date.now()<UNLOCK_UNTIL)return true;try{return !!u&&localStorage.getItem(ckey(u))=='1'}catch(e){return false}};let EP=1;
 function setEp(e){EP=e;$('#menu').classList.toggle('e2',e==2);$('#e1').classList.toggle('sel',e==1);$('#e2').classList.toggle('sel',e==2);chk()}
 $('#e1').onclick=()=>setEp(1);$('#e2').onclick=()=>setEp(2);
 $('#ng2').onclick=()=>{const u=$('#uid').value.trim();if(!cleared(u))return;if(begin())EP2.start()};
