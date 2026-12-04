@@ -1380,9 +1380,9 @@ function gen(f){const last=f>=NF-1,GN=last?9:Math.min(15,7+Math.floor(f/3.5)),H=
  let ex=[Math.floor(GN/2),Math.floor(GN/2)],mx=0;
  if(!last){let bd=-1;for(let x=0;x<GN;x++)for(let z=0;z<GN;z++){const d=Fl.d[x][z];if(d>bd&&(x!=en[0]||z!=en[1])&&solidSides(Fl,x,z).length){bd=d;ex=[x,z]}}}
  Fl.ex=ex;for(let x=0;x<GN;x++)for(let z=0;z<GN;z++)mx=Math.max(mx,Fl.d[x][z]);Fl.mx=mx;
- if(!last){const c=[];for(let x=0;x<GN;x++)for(let z=0;z<GN;z++)if(Fl.d[x][z]>=mx*.35&&!(x==en[0]&&z==en[1])&&!(x==ex[0]&&z==ex[1]))c.push([x,z]);
+ if(!last){const c=[];for(let x=0;x<GN;x++)for(let z=0;z<GN;z++)if(Fl.d[x][z]>=mx*(f<15?.18:.35)&&!(x==en[0]&&z==en[1])&&!(x==ex[0]&&z==ex[1]))c.push([x,z]);
   if(c.length<2)for(let x=0;x<GN;x++)for(let z=0;z<GN;z++)if(!(x==en[0]&&z==en[1])&&!(x==ex[0]&&z==ex[1]))c.push([x,z]);
-  const k1=c[Math.floor(r()*c.length)],far=c.filter(q=>Math.abs(q[0]-k1[0])+Math.abs(q[1]-k1[1])>=Math.max(4,GN*.55));const k2=(far.length?far:c.filter(q=>q!=k1))[Math.floor(r()*(far.length?far.length:c.length-1))];Fl.kc=[k1,k2]}
+  const k1=c[Math.floor(r()*c.length)],far=c.filter(q=>Math.abs(q[0]-k1[0])+Math.abs(q[1]-k1[1])>=Math.max(3,GN*(f<15?.3:.55)));const k2=(far.length?far:c.filter(q=>q!=k1))[Math.floor(r()*(far.length?far.length:c.length-1))];Fl.kc=[k1,k2]}
  return Fl}
 function rectsOf(Fl){const {GN,H,E:e,S:s}=Fl,R=[];
  for(let x=0;x<GN-1;x++)for(let z=0;z<GN;z++)if(e[x][z]){const xl=(x+1)*CS-H;R.push([xl-WT/2,z*CS-H-WT/2,xl+WT/2,(z+1)*CS-H+WT/2])}
@@ -1392,7 +1392,8 @@ const cc=i=>i*CS-F.H+CS/2,cidx=v=>Math.max(0,Math.min(F.GN-1,Math.floor((v+F.H)/
 const inR=(x,z,rad)=>{const l=CRb[cidx(z)*F.GN+cidx(x)];if(!l)return false;for(let i=0;i<l.length;i++){const r=l[i];if(x>r[0]-rad&&x<r[2]+rad&&z>r[1]-rad&&z<r[3]+rad)return true}return false};
 const blocked=(x,z)=>inR(x,z,.3);
 function los(x1,z1,x2,z2){const d=Math.hypot(x2-x1,z2-z1),n=Math.ceil(d/.35);for(let i=1;i<n;i++){const u=i/n;if(inR(x1+(x2-x1)*u,z1+(z2-z1)*u,0))return false}return true}
-function mkKey(){const m=itemModel(0);m.children.slice(1).forEach(c=>m.remove(c));m.scale.setScalar(3.4);const g=new T.Group();g.add(m);const s=glow('key','rgba(255,215,130,',2.2);s.position.y=.1;g.add(s);return g}
+function hintArrow(){let tg=null,bd=1e9;if(F&&!F.last&&!(door&&door.open)){if(keys<2){for(const o of its)if(o.type=='key'){const d=Math.hypot(o.x-px,o.z-pz);if(d<bd){bd=d;tg=o}}}else if(door){tg={x:door.x,z:door.z};bd=Math.hypot(door.x-px,door.z-pz)}}if(!tg)return'';const dx=tg.x-px,dz=tg.z-pz,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),a=Math.atan2(dx*rx+dz*rz,dx*fx+dz*fz),deg=Math.round(a*180/Math.PI/15)*15;return`<br><span style="display:inline-block;transform:rotate(${deg}deg);color:#ffd884;font-size:20px;line-height:1">▲</span> <span style="color:#ffd884">${keys<2?'가장 가까운 열쇠':'문'} ${Math.round(bd/2)*2}m</span>`}
+function mkKey(){const m=itemModel(0);m.children.slice(1).forEach(c=>m.remove(c));m.scale.setScalar(3.4);const g=new T.Group();g.add(m);const s=glow('key','rgba(255,215,130,',3.4);s.position.y=.1;g.add(s);const bm=new T.Mesh(new T.CylinderGeometry(.14,.14,3.6,10,1,true),new T.MeshBasicMaterial({color:0xffd884,transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));bm.position.y=1.5;g.add(bm);return g}
 function mkItem(k){const g=new T.Group(),cols=[0x5aa0ff,0x7aff9a,0xc070ff],m=new T.Mesh([new T.OctahedronGeometry(.2),new T.BoxGeometry(.3,.3,.3),new T.TorusGeometry(.17,.06,8,16)][k],new T.MeshStandardMaterial({color:cols[k],emissive:cols[k],emissiveIntensity:.6,roughness:.4}));g.add(m);const s=glow('it'+k,['rgba(90,160,255,','rgba(120,255,160,','rgba(190,110,255,'][k],1.2);g.add(s);return g}
 function mkDoor(x,z,side,interactive){const dv=DV[side],g=new T.Group(),cx=cc(x),cz=cc(z),fx=cx+dv[0]*(CS/2-WT/2-.01),fz=cz+dv[1]*(CS/2-WT/2-.01);
  g.position.set(fx,0,fz);g.rotation.y=Math.atan2(-dv[0],-dv[1]);FG.add(g);
@@ -1446,7 +1447,7 @@ function build(f){
  /* 심장 (35층) */
  if(isL){const m=new T.Group(),pd2=new T.Mesh(new T.CylinderGeometry(.8,1,.9,12),stn);pd2.position.y=.45;m.add(pd2);const cr=new T.Mesh(new T.IcosahedronGeometry(.6,0),new T.MeshStandardMaterial({color:0x6a8aff,emissive:0x4a60ff,emissiveIntensity:1,roughness:.2}));cr.position.y=1.9;m.add(cr);const g2=glow('core','rgba(120,150,255,',5);g2.position.y=1.9;m.add(g2);const pl=new T.PointLight(0x6a8aff,2,12);pl.position.y=2;m.add(pl);m.position.set(cc(4),0,cc(4));FG.add(m);crystal={m,cr,x:cc(4),z:cc(4)}}
  /* 귀신 */
- const gc=isL?0:Math.min(9,2+Math.floor(f/4)),cands=[];for(let x=0;x<GN;x++)for(let z=0;z<GN;z++)if(F.d[x][z]>=(isL?3:Math.max(4,F.mx*.25))&&!(x==ex[0]&&z==ex[1]))cands.push([x,z]);
+ const gc=isL?0:Math.min(8,1+Math.floor(f/5)),cands=[];for(let x=0;x<GN;x++)for(let z=0;z<GN;z++)if(F.d[x][z]>=(isL?3:Math.max(4,F.mx*.25))&&!(x==ex[0]&&z==ex[1]))cands.push([x,z]);
  for(let i=0;i<gc&&cands.length;i++){const c=cands.splice(Math.floor(r2()*cands.length),1)[0];let m;try{m=mkGhostV(0,(f+i)%13)}catch(e){m=mkGhost(1)}const ls=[];m.traverse(o=>{if(o.isLight)ls.push(o)});ls.forEach(o=>o.parent.remove(o));m.position.set(cc(c[0]),0,cc(c[1]));FG.add(m);
   gd.push({m,x:cc(c[0]),z:cc(c[1]),ry:r2()*6,st:'patrol',tc:null,pc:null,meter:0,lost:0,last:null,wait:0,sd:null,home:c})}
  /* 메인 빌런 (35층): 같이 죽으려고 쫓아온다 */
@@ -1456,16 +1457,16 @@ function build(f){
  showSub(isL?'요새의 맨 꼭대기. 심장이 뛰고 있다.':`요새 ${f+1}층`,2800)}
 let subT=0;function showSub(h,ms){TW(subE,h);subE.style.opacity=1;clearTimeout(subT);subT=setTimeout(()=>{subE.style.opacity=0},ms)}
 /* ---------- 귀신 AI ---------- */
-function gParams(){const f=cf;return{ps:1.15+f*.018,cs:Math.min(3.0,2.3+f*.02),rl:Math.min(13,10+f*.1),rd:Math.min(6.5,4+f*.07),dot:Math.max(.35,.55-f*.005),hear:Math.min(3.6,2.4+f*.04)}}
+function gParams(){const f=cf;return{ps:.95+f*.015,cs:Math.min(2.85,1.9+f*.025),rl:Math.min(11,8+f*.09),rd:Math.min(5.8,3.2+f*.07),dot:Math.max(.45,.62-f*.005),hear:Math.min(3.0,1.8+f*.035)}}
 function moveTo(g,tx,tz,sp,dt){const dx=tx-g.x,dz=tz-g.z,d=Math.hypot(dx,dz)||1,s=Math.min(sp*dt,d);g.x+=dx/d*s;g.z+=dz/d*s;if(d>.05){const want=Math.atan2(dx,dz);let df=want-g.ry;while(df>Math.PI)df-=6.2832;while(df<-Math.PI)df+=6.2832;g.ry+=df*Math.min(1,dt*7)}return d}
 function nextCell(g,map){const c=cellOf(g.x,g.z);let best=null,bv=1e9;neigh(F,c[0],c[1]).forEach(n=>{const v=map[n[0]][n[1]];if(v>=0&&v<bv){bv=v;best=n}});return best}
 function gUpd(g,P,moving,dt,t){
  const dx=px-g.x,dz=pz-g.z,d=Math.hypot(dx,dz),fx=Math.sin(g.ry),fz=Math.cos(g.ry),dot=(dx*fx+dz*fz)/(d||1);
  const range=flOn2?P.rl:(moving?P.rd:Math.min(P.rd,3)),clear=d<range+1&&los(g.x,g.z,px,pz);
  const see=clear&&d<range&&(dot>P.dot||d<2.2),hear=moving&&clear&&d<P.hear;
- if(see||hear)g.meter=Math.min(1,g.meter+dt*(see?(1.5*(1-d/range)+.4):.6));else g.meter=Math.max(0,g.meter-dt*.45);
+ if(see||hear)g.meter=Math.min(1,g.meter+dt*(see?(.8*(1-d/range)+.2):.3));else g.meter=Math.max(0,g.meter-dt*.8);
  if(g.st!='chase'&&g.meter>=1){g.st='chase';g.lost=0;try{screech()}catch(e){}}
- if(g.st=='chase'){if(clear&&d<12){g.lost=0;g.last=[px,pz]}else g.lost+=dt;if(g.lost>5){g.st='search';g.sd=bfs(F,cellOf(g.last[0],g.last[1]));g.wait=0;g.meter=.5}}
+ if(g.st=='chase'){if(clear&&d<12){g.lost=0;g.last=[px,pz]}else g.lost+=dt;if(g.lost>3){g.st='search';g.sd=bfs(F,cellOf(g.last[0],g.last[1]));g.wait=0;g.meter=.5}}
  let tx,tz,sp;
  if(g.st=='chase'){const gc=cellOf(g.x,g.z);if(gc[0]==pcell[0]&&gc[1]==pcell[1]||d<2){tx=px;tz=pz}else{const n=nextCell(g,pd);if(n){tx=cc(n[0]);tz=cc(n[1])}else{tx=px;tz=pz}}sp=P.cs;moveTo(g,tx,tz,sp,dt)}
  else if(g.st=='search'){const gc=cellOf(g.x,g.z),lc=cellOf(g.last[0],g.last[1]);if(gc[0]==lc[0]&&gc[1]==lc[1]){const dd=moveTo(g,g.last[0],g.last[1],P.ps*1.4,dt);if(dd<.4){g.wait+=dt;g.ry+=dt*1.6;if(g.wait>3){g.st='patrol';g.tc=null;g.meter=0}}}else{const n=nextCell(g,g.sd);if(n)moveTo(g,cc(n[0]),cc(n[1]),P.ps*1.4,dt);else g.st='patrol'}}
@@ -1485,7 +1486,7 @@ function playF(dt,t){
   /* 소음 파편 */
   noiseCD-=dt;if(moving&&noiseCD<=0)for(const b of deb)if(Math.hypot(b.x-px,b.z-pz)<.8){noiseCD=4;try{nz(3000,2,.5,.5,0,1500);thump()}catch(e){}toast('유리 조각이 부서지는 소리가 울렸다…',1800);gd.forEach(g=>{if(Math.hypot(g.x-px,g.z-pz)<12&&g.st!='chase'){g.st='search';g.last=[px,pz];g.sd=bfs(F,cellOf(px,pz));g.wait=0}});break}
   const P=gParams();let mxm=0,near=9;
-  for(const g of gd){const d=gUpd(g,P,moving,dt,t);mxm=Math.max(mxm,g.meter);near=Math.min(near,d);if(d<.85){caught();break}}
+  for(const g of gd){const d=gUpd(g,P,moving,dt,t);mxm=Math.max(mxm,g.meter);near=Math.min(near,d);if(d<.7){caught();break}}
   if(vil){const v=vil;v.el+=dt;v.acc+=dt;if(v.acc>.2){v.acc=0;v.hist.push([px,pz])}const tg=v.hist[Math.max(0,v.hist.length-13)]||[px,pz],tcc=cellOf(tg[0],tg[1]);if(!v.tc||v.tc[0]!=tcc[0]||v.tc[1]!=tcc[1]){v.tc=tcc;v.map=bfs(F,tcc)}
    const dv2=Math.hypot(px-v.x,pz-v.z);v.cd-=dt;if(v.lunge>0)v.lunge-=dt;else if(v.cd<=0&&dv2<7){v.lunge=.9;v.cd=9;try{screech()}catch(e){}}
    const vs=v.lunge>0?4.4:2.5+Math.min(.5,v.el/120),vc=cellOf(v.x,v.z);if(vc[0]==v.tc[0]&&vc[1]==v.tc[1])moveTo(v,tg[0],tg[1],vs,dt);else{const nx=nextCell(v,v.map);if(nx)moveTo(v,cc(nx[0]),cc(nx[1]),vs,dt)}
@@ -1509,7 +1510,7 @@ function playF(dt,t){
  SP2.intensity=flOn2?2.4:0;
  CM.position.set(px,1.6+Math.sin(t*.006)*.012,pz);CM.rotation.set(pit,yaw,0,'YXZ');
  joy.style.display=IS_TOUCH?'block':'none';
- const h=`요새 <b>${cf+1}</b>층 / ${NF}층<br>`+(F.last?'목표: 요새의 심장을 파괴하라':`열쇠 ${keys}/2 · 물건 ${invN}개<br>`+(door&&door.open?'목표: 열린 문으로 들어가라':keys>=2?'목표: 문으로 가서 E로 열어라':'목표: 바닥에 떨어진 열쇠 2개를 찾아라'));
+ const h=`요새 <b>${cf+1}</b>층 / ${NF}층<br>`+(F.last?'목표: 요새의 심장을 파괴하라':`열쇠 ${keys}/2 · 물건 ${invN}개<br>`+(door&&door.open?'목표: 열린 문으로 들어가라':keys>=2?'목표: 문으로 가서 E로 열어라':'목표: 바닥에 떨어진 열쇠 2개를 찾아라')+hintArrow());
  if(h!==lastHud){lastHud=h;hud.innerHTML=h}}
 function use(){if(!ACT2||busy||mode!='play')return;const a=ACT2;
  if(a.k=='key'||a.k=='item'){const i=its.indexOf(a.o);if(i>=0){its.splice(i,1);FG.remove(a.o.m)}try{beep(a.k=='key'?980:760)}catch(e){}if(a.k=='key'){keys++;toast(`열쇠를 주웠다 (${keys}/2)`,1800)}else{invN++;got.add(a.o.id);toast('알 수 없는 물건을 주웠다. (설명은 나중에)',2200)}}
